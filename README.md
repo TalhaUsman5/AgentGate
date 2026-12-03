@@ -221,7 +221,3 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 Cost figures are "equivalent USD": local models are free, so tokens are priced as
 `AGENTGATE_PRICE_MODEL` (default `gpt-4o-mini`) from LiteLLM's price map, to compare runs.
-
-## License
-
-MIT

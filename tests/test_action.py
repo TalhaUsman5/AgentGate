@@ -43,7 +43,9 @@ def test_action_uses_only_real_cli_flags() -> None:
     assert {c for c, _ in calls} == {"run", "compare", "report"}
     runner = CliRunner()
     for command, flags in calls:
-        help_text = runner.invoke(app, [command, "--help"], terminal_width=200).output
+        output = runner.invoke(app, [command, "--help"], terminal_width=200).output
+        # Rich forces ANSI styling when GITHUB_ACTIONS is set; strip it before matching.
+        help_text = re.sub(r"\x1b\[[0-9;]*m", "", output)
         for flag in flags:
             assert flag in help_text, f"agentgate {command} has no {flag}"
 

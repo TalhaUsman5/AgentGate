@@ -1,0 +1,18 @@
+# Self-hosted Arize Phoenix for AgentGate traces: UI and OTLP/HTTP on :6006.
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    ports:
+      - "6006:6006"   # UI + OTLP/HTTP (/v1/traces)
+      - "4317:4317"   # OTLP/gRPC
+    environment:
+      - PHOENIX_WORKING_DIR=/mnt/data
+      # Local dev instance: no login. For a shared deployment enable auth and set
+      # PHOENIX_API_KEY in AgentGate's .env instead.
+      - PHOENIX_ENABLE_AUTH=false
+    volumes:
+      - phoenix_data:/mnt/data
+    restart: unless-stopped
+
+volumes:
+  phoenix_data:

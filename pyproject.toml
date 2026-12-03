@@ -23,7 +23,6 @@ tracing = [
     "opentelemetry-sdk>=1.27",
     "opentelemetry-exporter-otlp-proto-http>=1.27",
     "openinference-instrumentation-langchain>=0.1.30",
-    "openinference-instrumentation-litellm>=0.1.10",
 ]
 metrics = [
     "fastapi>=0.115",
@@ -43,6 +42,8 @@ dev = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "opentelemetry-sdk>=1.27",
+    "opentelemetry-exporter-otlp-proto-http>=1.27",
+    "openinference-instrumentation-langchain>=0.1.30",
 ]
 
 [build-system]
@@ -55,7 +56,10 @@ packages = ["src/agentgate"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["ollama: needs a running Ollama server with the configured model"]
+markers = [
+    "ollama: needs a running Ollama server with the configured model",
+    "phoenix: needs a running Phoenix (docker compose up -d phoenix)",
+]
 addopts = "-q"
 
 [tool.ruff]

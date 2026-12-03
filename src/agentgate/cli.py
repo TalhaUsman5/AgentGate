@@ -88,6 +88,7 @@ def run(
     out: Annotated[Path, typer.Option(help="Where to write results.json")] = Path("results.json"),
     no_cache: Annotated[bool, typer.Option(help="Bypass the disk cache")] = False,
     no_judge: Annotated[bool, typer.Option(help="Skip the LLM-judge grader")] = False,
+    trace: Annotated[bool, typer.Option(help="Send traces to Phoenix (tracing extra)")] = False,
 ) -> None:
     """Run the suite N times per case and write results.json."""
     cfg = _override(
@@ -115,6 +116,12 @@ def run(
         raise typer.BadParameter("set --adapter or --http-url (or put one in agentgate.yaml)")
     price_map = litellm_price_map()
     price_model = cfg.price_model or choose_price_model(model_name, price_map)
+    tracer = None
+    if trace:
+        from agentgate.tracing import PhoenixTracer
+
+        tracer = PhoenixTracer.setup(cfg.phoenix_url)
+        typer.echo(f"Tracing to {tracer.base_url}")
     typer.echo(f"Running {len(cases)} cases x {cfg.repeats} on {model_name}")
     results = run_suite(
         cases,
@@ -122,8 +129,11 @@ def run(
         build_graders(cfg, cache, judge=not no_judge),
         meta=new_meta(cfg.suite, model_name, cfg.repeats, cfg.judge_model, price_model),
         pricer=make_pricer(price_model, price_map),
+        tracer=tracer,
         progress=_print_run,
     )
+    if tracer is not None:
+        tracer.shutdown()
     write_results(results, out)
     m = results.metrics
     typer.echo(f"pass_rate={m.get('pass_rate', 0):.1%}  runs={len(results.runs)}  -> {out}")

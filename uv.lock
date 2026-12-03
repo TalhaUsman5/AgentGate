@@ -25,7 +25,6 @@ metrics = [
 ]
 tracing = [
     { name = "openinference-instrumentation-langchain" },
-    { name = "openinference-instrumentation-litellm" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
 ]
@@ -34,6 +33,8 @@ tracing = [
 dev = [
     { name = "fastapi" },
     { name = "mypy" },
+    { name = "openinference-instrumentation-langchain" },
+    { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
     { name = "pytest" },
     { name = "ruff" },
@@ -50,7 +51,6 @@ requires-dist = [
     { name = "langgraph", specifier = ">=0.3" },
     { name = "litellm", specifier = ">=1.60" },
     { name = "openinference-instrumentation-langchain", marker = "extra == 'tracing'", specifier = ">=0.1.30" },
-    { name = "openinference-instrumentation-litellm", marker = "extra == 'tracing'", specifier = ">=0.1.10" },
     { name = "opentelemetry-api", specifier = ">=1.27" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'tracing'", specifier = ">=1.27" },
     { name = "opentelemetry-sdk", marker = "extra == 'tracing'", specifier = ">=1.27" },
@@ -66,6 +66,8 @@ provides-extras = ["tracing", "metrics"]
 dev = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "mypy", specifier = ">=1.13" },
+    { name = "openinference-instrumentation-langchain", specifier = ">=0.1.30" },
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.27" },
     { name = "opentelemetry-sdk", specifier = ">=1.27" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
@@ -1023,24 +1025,6 @@ wheels = [
 ]
 
 [[package]]
-name = "openinference-instrumentation-litellm"
-version = "0.1.61"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "openinference-instrumentation" },
-    { name = "openinference-semantic-conventions" },
-    { name = "opentelemetry-api" },
-    { name = "opentelemetry-instrumentation" },
-    { name = "opentelemetry-sdk" },
-    { name = "setuptools" },
-    { name = "wrapt" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/6d/25/2673345a060c79c0c1b2661254458f4539318be677f6c4fffb583e65d969/openinference_instrumentation_litellm-0.1.61.tar.gz", hash = "sha256:dc6f3c6a73bf6334417bed7534ea077985bf3454d437d0b9a6541c699326135a", size = 124046, upload-time = "2026-11-21T20:14:06.739Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d4/02/a497c061d96af7cc42d479ff8252aea23908bdb9618ccfd4094f4a8a2f30/openinference_instrumentation_litellm-0.1.61-py3-none-any.whl", hash = "sha256:fbac1219e3a1ad8f93598830d2a78beada12f8c077586be1489f515709bf5a32", size = 26831, upload-time = "2026-11-21T20:14:04.341Z" },
-]
-
-[[package]]
 name = "openinference-semantic-conventions"
 version = "0.1.47"
 source = { registry = "https://pypi.org/simple" }
@@ -1550,15 +1534,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/49/c5/0a5ce655109cb96b8dfad36908a4e108d15f5dc2eff8fbc3146c4312e704/s3transfer-0.19.3.tar.gz", hash = "sha256:8326acc3d056d7f7b8a37110c7d2aea41f67e83f6ae79cd3b5fbcca34c726406", size = 166087, upload-time = "2026-10-19T19:19:49.751Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e2/a4/88f9e10498759121060b8050a1554753dfc04df39bbbcc7aad9ecc8d9440/s3transfer-0.19.3-py3-none-any.whl", hash = "sha256:24eb7535804306355e31c952a90022bf5b2f9d760f9a11062c7493a217c08553", size = 90252, upload-time = "2026-10-19T19:19:48.309Z" },
-]
-
-[[package]]
-name = "setuptools"
-version = "84.2.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/70/b3/c19426f783614d625699a4b247faf628ea9ab1db228674491767b417f9e1/setuptools-84.2.1.tar.gz", hash = "sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc", size = 1230289, upload-time = "2026-10-20T19:01:37.742Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl", hash = "sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2", size = 876263, upload-time = "2026-10-20T19:01:35.678Z" },
 ]
 
 [[package]]

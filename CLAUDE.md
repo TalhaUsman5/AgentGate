@@ -17,13 +17,16 @@ Action that blocks merges on regressions. Full spec: `AgentGate.md`. Milestones:
 ```
 uv sync                          # install deps (incl. dev group)
 uv run pytest                    # tests
-uv run pytest -m "not ollama"    # tests that need no local model
+uv run pytest -m "not ollama and not phoenix"   # no services needed (what CI runs)
+uv run pytest -m ollama          # needs Ollama + qwen2.5:1.5b
+uv run pytest -m phoenix         # needs docker compose up -d phoenix
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src                  # strict on src/
-uv run agentgate run --suite suites/toy --out results.json
-uv run agentgate compare --results results.json --baseline baseline.json
-uv run agentgate report --results results.json --baseline baseline.json --out comment.md
-docker compose up -d phoenix     # tracing UI at http://localhost:6006
+uv run agentgate run [--trace] [--no-cache]   # reads agentgate.yaml -> results.json
+uv run agentgate compare         # vs baseline/results.json, exit 1 on regression
+uv run agentgate report --baseline baseline/results.json   # -> comment.md
+uv run agentgate serve           # Prometheus /metrics on :9108
+docker compose up -d phoenix     # tracing UI at http://localhost:6006 (auth off, local only)
 ```
 
 ## Layout
@@ -54,3 +57,6 @@ tests/             mirrors src/
 - Graders are pure functions of (Case, Trajectory) -> GradeResult; no I/O except the LLM judge (cached).
 - Randomness (bootstrap) takes an explicit seed for reproducibility.
 - Each milestone ends with green `pytest`, `ruff`, `mypy`, and a commit.
+- `.agentgate_cache/` is committed on purpose: CI replays the baseline's LLM calls. When
+  regenerating `baseline/results.json`, commit the new cache entries with it.
+- README numbers must be traceable to committed results files (`baseline/`, `docs/demo/`).

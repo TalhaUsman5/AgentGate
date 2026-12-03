@@ -30,18 +30,20 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 ## M5: GitHub Action and demo PR
 - [x] `action/action.yml`: install agentgate, start Ollama with a small model, run suite, post PR comment, fail on regression
 - [x] Workflow in this repo using the action
-- [ ] Demo PR that deliberately breaks the toy agent and gets blocked
+- [x] Demo branch `demo/break-toy-agent` that breaks the toy agent; verified blocked locally (`compare` exits 1)
+- [ ] Push to GitHub and open the demo PR (needs a GitHub repo + `gh`)
 
 ## M6: Tracing and README
-- [ ] docker-compose with self-hosted Arize Phoenix
-- [ ] OpenTelemetry / OpenInference instrumentation for LangGraph
-- [ ] README: architecture diagram, quickstart under 5 minutes, real numbers from the demo run's results.json
+- [x] docker-compose with self-hosted Arize Phoenix
+- [x] OpenTelemetry / OpenInference instrumentation for LangGraph
+- [x] README: architecture diagram, quickstart under 5 minutes, real numbers from the demo run's results.json
 
 ## Notes
 - Regression rule as implemented: drop beyond threshold AND the stratified (by case) bootstrap 95% CI of current - baseline excludes 0.
 - The LLM disk cache (`.agentgate_cache/`) is committed so CI replays the baseline's calls exactly; only changed agent behaviour hits Ollama.
+- Phoenix 22 enables auth by default; docker-compose disables it for the local instance and `--trace` preflights the OTLP endpoint so a 401 fails loudly. `PHOENIX_API_KEY` is supported.
 - `agentgate serve` added to expose Prometheus /metrics (optional `metrics` extra).
 
 ## Open questions
 - GitHub remote: repo name/owner for the demo PR (M5). `gh` CLI is not installed locally.
-- Small model for CI: candidate `qwen2.5:0.5b` or `qwen2.5:1.5b` (must support tool calling, fast on CPU runners).
+- CI model chosen: `qwen2.5:1.5b` (tool calling works; CPU runtime in Actions not yet measured).

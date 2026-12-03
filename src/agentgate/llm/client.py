@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from opentelemetry import trace
 from pydantic import BaseModel, Field
 
 DEFAULT_MODEL = "ollama/qwen2.5:1.5b"
@@ -107,6 +108,37 @@ def _dumps(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, ensure_ascii=False)
 
 
+_tracer = trace.get_tracer("agentgate.llm")
+
+
+def _span_attributes(
+    model: str, messages: list[dict[str, Any]], params: dict[str, Any], resp: LLMResponse
+) -> dict[str, Any]:
+    """OpenInference semantic-convention attributes for one LLM call."""
+    attrs: dict[str, Any] = {
+        "openinference.span.kind": "LLM",
+        "llm.model_name": model,
+        "llm.invocation_parameters": _dumps(params),
+        "input.value": _dumps(messages),
+        "input.mime_type": "application/json",
+        "output.value": resp.content or _dumps([tc.model_dump() for tc in resp.tool_calls]),
+        "llm.token_count.prompt": resp.tokens_in,
+        "llm.token_count.completion": resp.tokens_out,
+        "llm.token_count.total": resp.tokens_in + resp.tokens_out,
+        "agentgate.cache_hit": resp.cached,
+    }
+    for i, m in enumerate(messages):
+        attrs[f"llm.input_messages.{i}.message.role"] = str(m.get("role", ""))
+        attrs[f"llm.input_messages.{i}.message.content"] = str(m.get("content") or "")
+    attrs["llm.output_messages.0.message.role"] = "assistant"
+    attrs["llm.output_messages.0.message.content"] = resp.content or ""
+    for j, tc in enumerate(resp.tool_calls):
+        prefix = f"llm.output_messages.0.message.tool_calls.{j}.tool_call.function"
+        attrs[f"{prefix}.name"] = tc.name
+        attrs[f"{prefix}.arguments"] = tc.arguments
+    return attrs
+
+
 def _litellm_completion(**kwargs: Any) -> Any:
     os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
     import litellm
@@ -143,6 +175,19 @@ class LLMClient:
         *,
         tools: list[dict[str, Any]] | None = None,
         **params: Any,
+    ) -> LLMResponse:
+        """Complete a chat; emits an OpenInference LLM span (a no-op unless tracing is set up)."""
+        with _tracer.start_as_current_span("llm.complete") as span:
+            response = self._complete(messages, tools, params)
+            if span.is_recording():
+                span.set_attributes(_span_attributes(self.model, messages, params, response))
+            return response
+
+    def _complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None,
+        params: dict[str, Any],
     ) -> LLMResponse:
         key = None
         if self.cache is not None:

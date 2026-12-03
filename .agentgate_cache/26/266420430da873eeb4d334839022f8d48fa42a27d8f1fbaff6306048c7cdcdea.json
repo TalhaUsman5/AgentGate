@@ -1,0 +1,1 @@
+{"content": "I'm sorry, there was an error in the tool response. Let me try again.", "latency_s": 0.14641300006769598, "model": "ollama/qwen2.5:1.5b", "tokens_in": 475, "tokens_out": 19, "tool_calls": []}

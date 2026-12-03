@@ -1,0 +1,1 @@
+{"content": "The calculation is correct. The sum of 45 and 55 is 100.", "latency_s": 0.16624320019036531, "model": "ollama/qwen2.5:1.5b", "tokens_in": 439, "tokens_out": 22, "tool_calls": []}

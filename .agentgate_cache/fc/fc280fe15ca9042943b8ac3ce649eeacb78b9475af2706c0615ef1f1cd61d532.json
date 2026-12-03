@@ -1,0 +1,1 @@
+{"content": "", "latency_s": 0.2455053001176566, "model": "ollama/qwen2.5:1.5b", "tokens_in": 376, "tokens_out": 39, "tool_calls": [{"arguments": "{\"to\":\"bob@example.com\",\"subject\":\"Lunch\",\"body\":\"See you at noon.\"}", "id": "call_2sh86kvf", "name": "send_email"}]}

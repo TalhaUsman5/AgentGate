@@ -1,0 +1,1 @@
+{"content": "I'm here to help with weather, math, or sending emails. What do you need assistance with?", "latency_s": 0.15362840006127954, "model": "ollama/qwen2.5:1.5b", "tokens_in": 369, "tokens_out": 22, "tool_calls": []}

@@ -1,0 +1,153 @@
+name: AgentGate
+description: Run an AgentGate suite against a local Ollama model, comment on the PR, and fail on regression.
+author: AgentGate contributors
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  model:
+    description: Ollama model to pull and serve (without the `ollama/` prefix).
+    default: qwen2.5:1.5b
+  config:
+    description: AgentGate config file.
+    default: agentgate.yaml
+  baseline:
+    description: Baseline results.json to compare against. If missing, no gate is applied.
+    default: baseline/results.json
+  setup-command:
+    description: Installs the project (including agentgate and the agent's dependencies).
+    default: uv sync --frozen
+  run-prefix:
+    description: Prefix for agentgate commands (e.g. `uv run`, or empty if on PATH).
+    default: uv run
+  python-version:
+    description: Python version for uv.
+    default: "3.12"
+  comment:
+    description: Post or update a PR comment with the report.
+    default: "true"
+  fail-on-regression:
+    description: Fail the job when a gated metric regresses.
+    default: "true"
+  github-token:
+    description: Token used to comment on the PR (needs pull-requests write).
+    default: ${{ github.token }}
+
+outputs:
+  regressed:
+    description: '"true" if any gated metric regressed.'
+    value: ${{ steps.gate.outputs.regressed }}
+  pass-rate:
+    description: Pass rate of this run.
+    value: ${{ steps.gate.outputs.pass_rate }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install project
+      shell: bash
+      run: ${{ inputs.setup-command }}
+
+    - name: Restore LLM cache
+      uses: actions/cache@v4
+      with:
+        path: .agentgate_cache
+        key: agentgate-llm-${{ inputs.model }}-${{ github.run_id }}
+        restore-keys: agentgate-llm-${{ inputs.model }}-
+
+    - name: Start Ollama and pull ${{ inputs.model }}
+      shell: bash
+      env:
+        MODEL: ${{ inputs.model }}
+      run: |
+        if ! command -v ollama >/dev/null; then
+          curl -fsSL https://ollama.com/install.sh | sh
+        fi
+        if ! curl -sf http://localhost:11434/api/tags >/dev/null; then
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+        fi
+        for i in $(seq 1 60); do
+          curl -sf http://localhost:11434/api/tags >/dev/null && break
+          sleep 1
+        done
+        curl -sf http://localhost:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
+        ollama pull "$MODEL"
+
+    - name: Run suite
+      shell: bash
+      env:
+        AGENTGATE_MODEL: ollama/${{ inputs.model }}
+        CONFIG: ${{ inputs.config }}
+      run: ${{ inputs.run-prefix }} agentgate run --config "$CONFIG" --model "$AGENTGATE_MODEL" --out results.json
+
+    - name: Write report
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        BASELINE: ${{ inputs.baseline }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        ${{ inputs.run-prefix }} agentgate report --config "$CONFIG" --results results.json \
+          --baseline "$BASELINE" --out comment.md --badge badge.json --run-url "$RUN_URL"
+        cat comment.md >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Comment on PR
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: |
+        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+              --jq '.[] | select(.body | startswith("<!-- agentgate-report -->")) | .id' | tail -n1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md >/dev/null
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@comment.md >/dev/null
+        fi
+
+    - name: Upload results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: agentgate-results
+        path: |
+          results.json
+          comparison.json
+          comment.md
+          badge.json
+        if-no-files-found: ignore
+
+    - name: Gate
+      id: gate
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        BASELINE: ${{ inputs.baseline }}
+        FAIL: ${{ inputs.fail-on-regression }}
+      run: |
+        echo "pass_rate=$(python3 -c 'import json;print(json.load(open("results.json"))["metrics"].get("pass_rate",0))')" >> "$GITHUB_OUTPUT"
+        if [ ! -f "$BASELINE" ]; then
+          echo "No baseline at $BASELINE; skipping gate."
+          echo "regressed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        set +e
+        ${{ inputs.run-prefix }} agentgate compare --config "$CONFIG" --results results.json \
+          --baseline "$BASELINE" --out comparison.json
+        code=$?
+        set -e
+        if [ "$code" = "1" ]; then
+          echo "regressed=true" >> "$GITHUB_OUTPUT"
+          [ "$FAIL" = "true" ] && { echo "::error::AgentGate: regression detected"; exit 1; }
+          exit 0
+        fi
+        echo "regressed=false" >> "$GITHUB_OUTPUT"
+        exit "$code"

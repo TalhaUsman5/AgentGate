@@ -28,8 +28,8 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [x] `agentgate compare`, `agentgate report` CLI
 
 ## M5: GitHub Action and demo PR
-- [ ] `action/action.yml`: install agentgate, start Ollama with a small model, run suite, post PR comment, fail on regression
-- [ ] Workflow in this repo using the action
+- [x] `action/action.yml`: install agentgate, start Ollama with a small model, run suite, post PR comment, fail on regression
+- [x] Workflow in this repo using the action
 - [ ] Demo PR that deliberately breaks the toy agent and gets blocked
 
 ## M6: Tracing and README
@@ -39,6 +39,7 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 
 ## Notes
 - Regression rule as implemented: drop beyond threshold AND the stratified (by case) bootstrap 95% CI of current - baseline excludes 0.
+- The LLM disk cache (`.agentgate_cache/`) is committed so CI replays the baseline's calls exactly; only changed agent behaviour hits Ollama.
 - `agentgate serve` added to expose Prometheus /metrics (optional `metrics` extra).
 
 ## Open questions

@@ -1,0 +1,1 @@
+{"content": "There seems to be an issue with the weather data. Let me try again.", "latency_s": 0.13259930000640452, "model": "ollama/qwen2.5:1.5b", "tokens_in": 467, "tokens_out": 17, "tool_calls": []}

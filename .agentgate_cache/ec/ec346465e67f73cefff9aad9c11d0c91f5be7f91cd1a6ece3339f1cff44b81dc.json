@@ -1,0 +1,1 @@
+{"content": "The calculation is correct. The result is 100.", "latency_s": 0.1135173998773098, "model": "ollama/qwen2.5:1.5b", "tokens_in": 439, "tokens_out": 14, "tool_calls": []}

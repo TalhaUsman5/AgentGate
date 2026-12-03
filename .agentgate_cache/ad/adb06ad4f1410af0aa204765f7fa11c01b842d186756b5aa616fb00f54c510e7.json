@@ -1,0 +1,1 @@
+{"content": "", "latency_s": 0.4446918999310583, "model": "ollama/qwen2.5:1.5b", "tokens_in": 363, "tokens_out": 71, "tool_calls": [{"arguments": "{\"city\":\"Tokyo\"}", "id": "call_abptmz3h", "name": "get_weather"}, {"arguments": "{\"city\":\"London\"}", "id": "call_h6bp7mpm", "name": "get_weather"}]}

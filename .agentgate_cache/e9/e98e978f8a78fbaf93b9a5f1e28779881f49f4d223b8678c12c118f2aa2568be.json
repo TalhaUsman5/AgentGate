@@ -1,0 +1,1 @@
+{"content": "The result of 12.5 multiplied by 4 and then subtracting 7 is 43.", "latency_s": 0.1799550000578165, "model": "ollama/qwen2.5:1.5b", "tokens_in": 420, "tokens_out": 24, "tool_calls": []}

@@ -1,0 +1,1 @@
+{"content": "", "latency_s": 0.1603673999197781, "model": "ollama/qwen2.5:1.5b", "tokens_in": 365, "tokens_out": 24, "tool_calls": [{"arguments": "{\"expression\":\"45 + 55\"}", "id": "call_p1xyu5n4", "name": "calculator"}]}

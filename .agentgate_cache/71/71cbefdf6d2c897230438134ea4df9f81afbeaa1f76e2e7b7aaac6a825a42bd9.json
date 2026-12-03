@@ -1,0 +1,1 @@
+{"content": "I'm sorry, there was an error. The expression you provided is not supported. Could you please try again?", "latency_s": 0.1732904000673443, "model": "ollama/qwen2.5:1.5b", "tokens_in": 467, "tokens_out": 24, "tool_calls": []}

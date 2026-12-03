@@ -1,0 +1,1 @@
+{"content": "", "latency_s": 0.15591049985960126, "model": "ollama/qwen2.5:1.5b", "tokens_in": 362, "tokens_out": 21, "tool_calls": [{"arguments": "{\"city\":\"Atlantis\"}", "id": "call_y3fz1lvy", "name": "get_weather"}]}

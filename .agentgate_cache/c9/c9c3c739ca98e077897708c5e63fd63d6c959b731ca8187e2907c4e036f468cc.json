@@ -1,0 +1,1 @@
+{"content": "Tokyo is currently 24°C with sunny weather, while London is 12°C with rain.", "latency_s": 0.17286689998582006, "model": "ollama/qwen2.5:1.5b", "tokens_in": 450, "tokens_out": 23, "tool_calls": []}

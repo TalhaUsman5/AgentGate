@@ -1,0 +1,1 @@
+{"content": "", "latency_s": 0.31760740000754595, "model": "ollama/qwen2.5:1.5b", "tokens_in": 375, "tokens_out": 52, "tool_calls": [{"arguments": "{\"city\":\"Tokyo\"}", "id": "call_uh25ktar", "name": "get_weather"}, {"arguments": "{\"expression\":\"3 * (get_weather('Tokyo')['temperature_celsius'])\"}", "id": "call_p3aasw3y", "name": "calculator"}]}

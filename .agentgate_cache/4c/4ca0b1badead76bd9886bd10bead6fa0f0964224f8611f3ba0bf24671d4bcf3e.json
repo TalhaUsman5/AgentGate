@@ -1,0 +1,1 @@
+{"content": "The weather in Paris is 18 degrees Celsius with cloudy skies.", "latency_s": 0.11546849994920194, "model": "ollama/qwen2.5:1.5b", "tokens_in": 412, "tokens_out": 15, "tool_calls": []}

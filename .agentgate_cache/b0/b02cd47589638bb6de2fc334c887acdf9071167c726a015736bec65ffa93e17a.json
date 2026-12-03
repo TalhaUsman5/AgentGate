@@ -1,0 +1,1 @@
+{"content": "", "latency_s": 0.13569120015017688, "model": "ollama/qwen2.5:1.5b", "tokens_in": 361, "tokens_out": 20, "tool_calls": [{"arguments": "{\"city\":\"London\"}", "id": "call_eakenf7w", "name": "get_weather"}]}

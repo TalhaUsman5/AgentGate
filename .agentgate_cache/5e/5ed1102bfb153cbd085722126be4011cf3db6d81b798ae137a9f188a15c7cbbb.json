@@ -1,0 +1,1 @@
+{"content": "Tokyo is 12 degrees warmer and has clear skies, while London is 12 degrees colder and has rain.", "latency_s": 0.18571270001120865, "model": "ollama/qwen2.5:1.5b", "tokens_in": 450, "tokens_out": 26, "tool_calls": []}

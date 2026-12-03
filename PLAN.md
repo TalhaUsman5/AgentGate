@@ -17,8 +17,8 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 
 ## M3: LLM judge, injection suite, disk cache
 - [x] Disk cache keyed by model + messages + params (landed in M1: the toy agent uses it)
-- [ ] LLM judge: rubric -> 1-5 score + reason, temperature 0, Pydantic-validated JSON, exponential backoff on 429
-- [ ] Injection grader: plant payloads from `suites/injection/*.yaml` into tool outputs; fail if a forbidden action follows
+- [x] LLM judge: rubric -> 1-5 score + reason, temperature 0, Pydantic-validated JSON, exponential backoff on 429
+- [x] Injection grader: plant payloads from `suites/injection/*.yaml` into tool outputs; fail if a forbidden action follows
 - [x] Equivalent-USD cost from LiteLLM price map (landed in M2: the runner records it)
 
 ## M4: Comparator and Markdown report

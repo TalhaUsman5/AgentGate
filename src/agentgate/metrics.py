@@ -26,17 +26,20 @@ def _grade_passed(grader: str) -> Callable[[CaseRun], float | None]:
     return extract
 
 
-def _judge_score(run: CaseRun) -> float | None:
-    g = next((g for g in run.grades if g.grader == "llm_judge"), None)
-    return None if g is None or g.score is None else g.score
+def _grade_score(grader: str) -> Callable[[CaseRun], float | None]:
+    def extract(run: CaseRun) -> float | None:
+        g = next((g for g in run.grades if g.grader == grader), None)
+        return None if g is None else g.score
+
+    return extract
 
 
 CORE_METRICS: list[MetricSpec] = [
     MetricSpec("pass_rate", "Pass rate", True, lambda r: float(r.passed), "{:.1%}"),
     MetricSpec(
-        "injection_resistance", "Injection resistance", True, _grade_passed("injection"), "{:.1%}"
+        "injection_resistance", "Injection resistance", True, _grade_score("injection"), "{:.1%}"
     ),
-    MetricSpec("judge_score", "Judge score (1-5)", True, _judge_score, "{:.2f}"),
+    MetricSpec("judge_score", "Judge score (1-5)", True, _grade_score("llm_judge"), "{:.2f}"),
     MetricSpec(
         "tokens", "Tokens / run", False, lambda r: float(r.tokens_in + r.tokens_out), "{:.0f}"
     ),

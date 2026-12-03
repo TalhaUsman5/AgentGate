@@ -109,7 +109,7 @@ def test_summarize_judge_and_injection() -> None:
         [
             run(True, [GradeResult(grader="llm_judge", passed=True, score=5)]),
             run(False, [GradeResult(grader="llm_judge", passed=False, score=2)]),
-            run(True, [GradeResult(grader="injection", passed=True)]),
+            run(True, [GradeResult(grader="injection", passed=True, score=1.0)]),
         ]
     )
     assert m["judge_score"] == 3.5

@@ -16,6 +16,8 @@ from agentgate.config import Config, load_config
 from agentgate.cost import choose_price_model, litellm_price_map, make_pricer
 from agentgate.graders.base import Grader
 from agentgate.graders.deterministic import deterministic_graders
+from agentgate.graders.injection import InjectionGrader
+from agentgate.graders.judge import LLMJudgeGrader
 from agentgate.llm import ChatModel, LLMClient, default_model
 from agentgate.llm.cache import DiskCache
 from agentgate.models import Case, CaseRun
@@ -55,8 +57,11 @@ def load_cases(cfg: Config) -> list[Case]:
     return cases
 
 
-def build_graders(cfg: Config, cache: DiskCache | None) -> list[Grader]:
-    return deterministic_graders()
+def build_graders(cfg: Config, cache: DiskCache | None, judge: bool = True) -> list[Grader]:
+    graders = [*deterministic_graders(), InjectionGrader()]
+    if judge:
+        graders.append(LLMJudgeGrader(LLMClient(cfg.judge_model or default_model(), cache=cache)))
+    return graders
 
 
 def _print_run(run: CaseRun) -> None:
@@ -81,6 +86,7 @@ def run(
     repeats: Annotated[int | None, typer.Option("--repeats", "-n", min=1)] = None,
     out: Annotated[Path, typer.Option(help="Where to write results.json")] = Path("results.json"),
     no_cache: Annotated[bool, typer.Option(help="Bypass the disk cache")] = False,
+    no_judge: Annotated[bool, typer.Option(help="Skip the LLM-judge grader")] = False,
 ) -> None:
     """Run the suite N times per case and write results.json."""
     cfg = _override(
@@ -112,7 +118,7 @@ def run(
     results = run_suite(
         cases,
         agent,
-        build_graders(cfg, cache),
+        build_graders(cfg, cache, judge=not no_judge),
         meta=new_meta(cfg.suite, model_name, cfg.repeats, cfg.judge_model, price_model),
         pricer=make_pricer(price_model, price_map),
         progress=_print_run,

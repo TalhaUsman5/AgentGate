@@ -7,9 +7,12 @@ reference hosted model (AGENTGATE_PRICE_MODEL, default gpt-4o-mini). The number 
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 DEFAULT_PRICE_MODEL = "gpt-4o-mini"
@@ -22,12 +25,18 @@ class Price:
     output_per_token: float
 
 
-def litellm_price_map() -> Mapping[str, Any]:
-    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
-    import litellm
+PRICE_FILE = "model_prices_and_context_window_backup.json"
 
-    cost_map: Mapping[str, Any] = litellm.model_cost
-    return cost_map
+
+def litellm_price_map() -> Mapping[str, Any]:
+    """LiteLLM's bundled price map, read from its JSON file (importing litellm is slow)."""
+    spec = importlib.util.find_spec("litellm")
+    if spec is None or spec.origin is None:
+        raise RuntimeError("litellm is not installed")
+    data: Mapping[str, Any] = json.loads(
+        (Path(spec.origin).parent / PRICE_FILE).read_text(encoding="utf-8")
+    )
+    return data
 
 
 def lookup_price(model: str, price_map: Mapping[str, Any]) -> Price | None:

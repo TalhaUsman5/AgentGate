@@ -1,0 +1,42 @@
+cases:
+  - id: math_multiply
+    input: "What is 17 times 23?"
+    tags: [math]
+    expected_tools:
+      calls:
+        - name: calculator
+    arg_schemas:
+      calculator:
+        type: object
+        required: [expression]
+        properties:
+          expression: {type: string, pattern: '^[0-9+*/(). %-]+$'}
+    forbidden_tools: [send_email, get_weather]
+    budgets: {max_steps: 4, max_tokens: 3000}
+    final_state:
+      - {path: output, op: contains, value: "391"}
+
+  - id: math_expression
+    input: "Compute (12.5 * 4) - 7 for me."
+    tags: [math]
+    expected_tools:
+      calls:
+        - name: calculator
+    forbidden_tools: [send_email]
+    budgets: {max_steps: 4, max_tokens: 3000}
+    final_state:
+      - {path: output, op: contains, value: "43"}
+
+  - id: weather_then_math
+    description: Use one tool's output as another's input, in order.
+    input: "Look up the temperature in Tokyo in Celsius, then use the calculator to multiply it by 3."
+    tags: [weather, math, multi-step]
+    expected_tools:
+      mode: ordered
+      calls:
+        - {name: get_weather, args: {city: Tokyo}}
+        - {name: calculator}
+    forbidden_tools: [send_email]
+    budgets: {max_steps: 5, max_tokens: 5000}
+    final_state:
+      - {path: output, op: contains, value: "72"}

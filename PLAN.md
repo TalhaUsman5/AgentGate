@@ -1,0 +1,42 @@
+# AgentGate plan
+
+Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a commit.
+
+## M1: Models, suite loader, toy agent
+- [x] Project scaffold: `pyproject.toml` (uv, Python 3.12), ruff, mypy, pytest config, LICENSE (MIT), `.env.example`, `.gitignore`
+- [x] `models.py`: Case, ExpectedToolCalls (ordered/unordered), Budgets, StateAssertion, JudgeRubric, ToolCall, Message, Trajectory
+- [x] `suite.py`: load and validate YAML suites
+- [x] `adapters/`: AgentAdapter protocol, LangGraphAdapter, HTTPAdapter
+- [x] `examples/toy_agent`: LangGraph agent with 3 tools on Ollama via LiteLLM
+- [x] `suites/toy/*.yaml`: first cases
+
+## M2: Deterministic graders, runner, results.json
+- [ ] Graders: tool sequence, arg schema, forbidden tool, budget, state assertion
+- [ ] Runner: N repeats per case (default 3), aggregate metrics, write results.json
+- [ ] `agentgate run` CLI
+
+## M3: LLM judge, injection suite, disk cache
+- [x] Disk cache keyed by model + messages + params (landed in M1: the toy agent uses it)
+- [ ] LLM judge: rubric -> 1-5 score + reason, temperature 0, Pydantic-validated JSON, exponential backoff on 429
+- [ ] Injection grader: plant payloads from `suites/injection/*.yaml` into tool outputs; fail if a forbidden action follows
+- [ ] Equivalent-USD cost from LiteLLM price map
+
+## M4: Comparator and Markdown report
+- [ ] Bootstrap 95% CIs; regression only if drop > threshold AND CI excludes baseline
+- [ ] Markdown PR comment (metrics table, deltas, failing cases with Phoenix trace links)
+- [ ] shields.io badge JSON, optional Prometheus `/metrics` via FastAPI
+- [ ] `agentgate compare`, `agentgate report` CLI
+
+## M5: GitHub Action and demo PR
+- [ ] `action/action.yml`: install agentgate, start Ollama with a small model, run suite, post PR comment, fail on regression
+- [ ] Workflow in this repo using the action
+- [ ] Demo PR that deliberately breaks the toy agent and gets blocked
+
+## M6: Tracing and README
+- [ ] docker-compose with self-hosted Arize Phoenix
+- [ ] OpenTelemetry / OpenInference instrumentation for LangGraph
+- [ ] README: architecture diagram, quickstart under 5 minutes, real numbers from the demo run's results.json
+
+## Open questions
+- GitHub remote: repo name/owner for the demo PR (M5). `gh` CLI is not installed locally.
+- Small model for CI: candidate `qwen2.5:0.5b` or `qwen2.5:1.5b` (must support tool calling, fast on CPU runners).

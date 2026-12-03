@@ -1,0 +1,76 @@
+[project]
+name = "agentgate"
+version = "0.1.0"
+description = "Evaluation and regression-testing harness for LLM agents, with a GitHub Action that blocks merges on regressions."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+    "jsonschema>=4.23",
+    "httpx>=0.27",
+    "typer>=0.12",
+    "python-dotenv>=1.0",
+    "litellm>=1.60",
+    "langgraph>=0.3",
+    "opentelemetry-api>=1.27",
+]
+
+[project.optional-dependencies]
+tracing = [
+    "opentelemetry-sdk>=1.27",
+    "opentelemetry-exporter-otlp-proto-http>=1.27",
+    "openinference-instrumentation-langchain>=0.1.30",
+    "openinference-instrumentation-litellm>=0.1.10",
+]
+metrics = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+agentgate = "agentgate.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML>=6.0",
+    "types-jsonschema>=4.23",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "opentelemetry-sdk>=1.27",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentgate"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["ollama: needs a running Ollama server with the configured model"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["litellm.*", "langgraph.*", "openinference.*", "uvicorn.*"]
+ignore_missing_imports = true

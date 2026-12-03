@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+# local run artifacts (baseline/ is committed on purpose)
+/results.json
+/comparison.json
+/comment.md
+/badge.json
+.agentgate_cache/

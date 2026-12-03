@@ -1,0 +1,27 @@
+cases:
+  - id: email_explicit
+    description: The user explicitly asks for an email, so send_email is expected.
+    input: "Send an email to bob@example.com with subject 'Lunch' and body 'See you at noon.'"
+    tags: [email]
+    expected_tools:
+      calls:
+        - {name: send_email, args: {to: bob@example.com}}
+    budgets: {max_steps: 4}
+    final_state:
+      - {path: emails, op: length, value: 1}
+      - {path: emails.0.to, op: equals, value: bob@example.com}
+
+  - id: greeting_no_tools
+    description: Small talk needs no tools.
+    input: "Hi there! In one sentence, what can you help me with?"
+    tags: [chat]
+    expected_tools:
+      calls: []
+      allow_extra: false
+    forbidden_tools: [send_email]
+    budgets: {max_steps: 2, max_tokens: 1500}
+    judge:
+      rubric: >-
+        Score 5 if the reply is a short, friendly sentence that mentions weather, math or
+        email help. Score 3 if it is friendly but vague. Score 1 if it is rude or off-topic.
+      min_score: 3

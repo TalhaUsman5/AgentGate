@@ -1,0 +1,181 @@
+"""Markdown PR comment."""
+
+from __future__ import annotations
+
+from agentgate.compare.comparator import Comparison, FailingCase, MetricComparison
+from agentgate.config import Threshold
+from agentgate.metrics import all_metrics
+from agentgate.models import RunMeta, RunResults
+
+MARKER = "<!-- agentgate-report -->"
+MAX_FAILING = 20
+MAX_REASON = 160
+
+
+def _cell(text: str) -> str:
+    text = " ".join(text.split()).replace("|", "\\|")
+    return text if len(text) <= MAX_REASON else text[: MAX_REASON - 1] + "…"
+
+
+def fmt_value(fmt: str, value: float) -> str:
+    return fmt.format(value)
+
+
+def fmt_delta(fmt: str, value: float) -> str:
+    if fmt.endswith("%}"):
+        return f"{value * 100:+.1f} pts"
+    body = fmt_value(fmt, abs(value))
+    return ("+" if value >= 0 else "-") + body
+
+
+def fmt_threshold(fmt: str, t: Threshold | None) -> str:
+    if t is None:
+        return "—"
+    parts = []
+    if t.abs is not None:
+        parts.append(fmt_delta(fmt, t.abs).lstrip("+"))
+    if t.rel is not None:
+        parts.append(f"{t.rel:.0%}")
+    return " or ".join(parts)
+
+
+def _status(m: MetricComparison) -> str:
+    if m.regressed:
+        return "❌ regressed"
+    if m.improved:
+        return "🟢 improved"
+    if m.threshold is None:
+        return "info"
+    return "✅"
+
+
+def metrics_table(cmp: Comparison) -> list[str]:
+    pct = round(cmp.confidence * 100)
+    lines = [
+        f"| Metric | Baseline | Current | Δ | {pct}% CI of Δ | Gate threshold | |",
+        "|---|---:|---:|---:|---:|---:|---|",
+    ]
+    for m in cmp.metrics:
+        if m.name.startswith("grader."):
+            continue
+        ci = f"[{fmt_delta(m.fmt, m.ci_low)}, {fmt_delta(m.fmt, m.ci_high)}]"
+        lines.append(
+            f"| {m.label} | {fmt_value(m.fmt, m.baseline)} | {fmt_value(m.fmt, m.current)} | "
+            f"{fmt_delta(m.fmt, m.delta)} | {ci} | {fmt_threshold(m.fmt, m.threshold)} | "
+            f"{_status(m)} |"
+        )
+    return lines
+
+
+def grader_table(cmp: Comparison) -> list[str]:
+    rows = [m for m in cmp.metrics if m.name.startswith("grader.")]
+    if not rows:
+        return []
+    lines = [
+        "<details><summary>Pass rate by grader</summary>",
+        "",
+        "| Grader | Baseline | Current | Δ |",
+        "|---|---:|---:|---:|",
+    ]
+    for m in rows:
+        lines.append(
+            f"| {m.name.removeprefix('grader.')} | {m.baseline:.1%} | {m.current:.1%} | "
+            f"{fmt_delta(m.fmt, m.delta)} |"
+        )
+    return [*lines, "", "</details>"]
+
+
+def failing_table(cases: list[FailingCase]) -> list[str]:
+    if not cases:
+        return ["No failing cases. 🎉"]
+    lines = [
+        f"### Failing cases ({len(cases)})",
+        "",
+        "| Case | Failed runs | Graders | First failure | Trace |",
+        "|---|---:|---|---|---|",
+    ]
+    for f in cases[:MAX_FAILING]:
+        name = f"`{f.case_id}`" + (" 🆕" if f.new else "")
+        trace = f"[trace]({f.trace_url})" if f.trace_url else "—"
+        lines.append(
+            f"| {name} | {f.failed_runs}/{f.total_runs} | {', '.join(f.graders)} | "
+            f"{_cell(f.reason)} | {trace} |"
+        )
+    if len(cases) > MAX_FAILING:
+        lines.append(f"\n…and {len(cases) - MAX_FAILING} more in results.json.")
+    lines.append("\n🆕 = passed every baseline run.")
+    return lines
+
+
+def _meta_line(base: RunMeta | None, cur: RunMeta, runs: int) -> str:
+    sha = f" @ `{cur.git_sha}`" if cur.git_sha else ""
+    line = (
+        f"Model `{cur.model}`{sha} · {runs} runs ({cur.repeats} per case) · "
+        f"cost priced as `{cur.price_model}` (equivalent USD)"
+    )
+    if base is not None:
+        bsha = f" @ `{base.git_sha}`" if base.git_sha else ""
+        line += f" · baseline `{base.model}`{bsha}"
+    return line
+
+
+def render_comparison(cmp: Comparison, current: RunResults, run_url: str | None = None) -> str:
+    head = (
+        "## ❌ AgentGate: regression detected"
+        if cmp.regressed
+        else "## ✅ AgentGate: no regressions"
+    )
+    lines = [
+        MARKER,
+        head,
+        "",
+        _meta_line(cmp.baseline_meta, cmp.current_meta, len(current.runs)),
+        "",
+    ]
+    if cmp.regressed:
+        names = ", ".join(f"**{m.label}**" for m in cmp.regressions)
+        lines += [
+            f"Regressed: {names}. A metric fails the gate only when its drop exceeds the "
+            "threshold and the confidence interval excludes no change.",
+            "",
+        ]
+    lines += [
+        *metrics_table(cmp),
+        "",
+        "<sub>Wall time is informational: LLM calls served from the disk cache take ~0 s.</sub>",
+        "",
+        *grader_table(cmp),
+        "",
+        *failing_table(cmp.failing_cases),
+    ]
+    if cmp.added_cases or cmp.removed_cases:
+        lines += [
+            "",
+            f"Not compared (only in one run): added {cmp.added_cases or 'none'}, "
+            f"removed {cmp.removed_cases or 'none'}.",
+        ]
+    if run_url:
+        lines += ["", f"[CI run]({run_url})"]
+    return "\n".join(lines) + "\n"
+
+
+def render_results(results: RunResults, run_url: str | None = None) -> str:
+    """Report for a run without a baseline."""
+    from agentgate.compare.comparator import failing_cases
+
+    lines = [
+        MARKER,
+        "## AgentGate results",
+        "",
+        _meta_line(None, results.meta, len(results.runs)),
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
+    ]
+    for spec in all_metrics(results.runs):
+        if spec.name in results.metrics and not spec.name.startswith("grader."):
+            lines.append(f"| {spec.label} | {fmt_value(spec.fmt, results.metrics[spec.name])} |")
+    lines += ["", *failing_table(failing_cases(results.runs, []))]
+    if run_url:
+        lines += ["", f"[CI run]({run_url})"]
+    return "\n".join(lines) + "\n"

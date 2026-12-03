@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import os
 import sys
 from pathlib import Path
@@ -130,5 +131,86 @@ def run(
         typer.echo(f"cache: {cache.hits} hits, {cache.misses} misses")
 
 
-def main() -> None:  # pragma: no cover
-    app()
+ResultsOpt = Annotated[Path, typer.Option(help="results.json of the run under test")]
+BaselineOpt = Annotated[Path, typer.Option(help="results.json to compare against")]
+
+
+def _comparison(results: Path, baseline: Path, config: Path | None) -> tuple[Any, Any]:
+    from agentgate.compare import compare as do_compare
+    from agentgate.runner import read_results
+
+    current = read_results(results)
+    return current, do_compare(current, read_results(baseline), load_config(config))
+
+
+@app.command()
+def compare(
+    results: ResultsOpt = Path("results.json"),
+    baseline: BaselineOpt = Path("baseline/results.json"),
+    config: ConfigOpt = None,
+    out: Annotated[Path | None, typer.Option(help="Write comparison JSON here")] = None,
+) -> None:
+    """Compare against a baseline with bootstrap CIs. Exits 1 on regression."""
+    from agentgate.report.markdown import fmt_delta, fmt_value
+
+    _, cmp = _comparison(results, baseline, config)
+    for m in cmp.metrics:
+        flag = "REGRESSED" if m.regressed else "improved" if m.improved else ""
+        typer.echo(
+            f"  {m.name:<28} {fmt_value(m.fmt, m.baseline):>12} -> "
+            f"{fmt_value(m.fmt, m.current):>12}  ({fmt_delta(m.fmt, m.delta)}, CI "
+            f"[{fmt_delta(m.fmt, m.ci_low)}, {fmt_delta(m.fmt, m.ci_high)}])  {flag}"
+        )
+    if out:
+        data = cmp.model_dump(mode="json")
+        data["regressed"] = cmp.regressed
+        out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    if cmp.regressed:
+        typer.echo("REGRESSION: " + ", ".join(m.name for m in cmp.regressions))
+        raise typer.Exit(1)
+    typer.echo("No regressions.")
+
+
+@app.command()
+def report(
+    results: ResultsOpt = Path("results.json"),
+    baseline: Annotated[Path | None, typer.Option(help="Baseline results.json")] = None,
+    config: ConfigOpt = None,
+    out: Annotated[Path, typer.Option(help="Markdown output")] = Path("comment.md"),
+    badge: Annotated[Path | None, typer.Option(help="shields.io badge JSON output")] = None,
+    run_url: Annotated[str | None, typer.Option(help="Link to the CI run")] = None,
+) -> None:
+    """Write the Markdown PR comment (and optionally badge JSON)."""
+    from agentgate.report import badge as make_badge
+    from agentgate.report import render_comparison, render_results
+    from agentgate.runner import read_results
+
+    regressed = False
+    if baseline is not None and baseline.exists():
+        current, cmp = _comparison(results, baseline, config)
+        regressed = cmp.regressed
+        text = render_comparison(cmp, current, run_url)
+    else:
+        current = read_results(results)
+        text = render_results(current, run_url)
+    out.write_text(text, encoding="utf-8")
+    typer.echo(f"wrote {out}")
+    if badge:
+        badge.write_text(json.dumps(make_badge(current, regressed)) + "\n", encoding="utf-8")
+        typer.echo(f"wrote {badge}")
+
+
+@app.command()
+def serve(
+    results: ResultsOpt = Path("results.json"),
+    host: str = "127.0.0.1",
+    port: int = 9108,
+) -> None:
+    """Serve Prometheus /metrics for a results.json (needs the `metrics` extra)."""
+    try:
+        import uvicorn
+
+        from agentgate.report.prometheus import create_app
+    except ImportError as exc:  # pragma: no cover
+        raise typer.BadParameter("install the metrics extra: agentgate[metrics]") from exc
+    uvicorn.run(create_app(results), host=host, port=port)

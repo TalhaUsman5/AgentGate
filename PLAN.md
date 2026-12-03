@@ -22,10 +22,10 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [x] Equivalent-USD cost from LiteLLM price map (landed in M2: the runner records it)
 
 ## M4: Comparator and Markdown report
-- [ ] Bootstrap 95% CIs; regression only if drop > threshold AND CI excludes baseline
-- [ ] Markdown PR comment (metrics table, deltas, failing cases with Phoenix trace links)
-- [ ] shields.io badge JSON, optional Prometheus `/metrics` via FastAPI
-- [ ] `agentgate compare`, `agentgate report` CLI
+- [x] Bootstrap 95% CIs; regression only if drop > threshold AND CI excludes baseline
+- [x] Markdown PR comment (metrics table, deltas, failing cases with Phoenix trace links)
+- [x] shields.io badge JSON, optional Prometheus `/metrics` via FastAPI
+- [x] `agentgate compare`, `agentgate report` CLI
 
 ## M5: GitHub Action and demo PR
 - [ ] `action/action.yml`: install agentgate, start Ollama with a small model, run suite, post PR comment, fail on regression
@@ -36,6 +36,10 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [ ] docker-compose with self-hosted Arize Phoenix
 - [ ] OpenTelemetry / OpenInference instrumentation for LangGraph
 - [ ] README: architecture diagram, quickstart under 5 minutes, real numbers from the demo run's results.json
+
+## Notes
+- Regression rule as implemented: drop beyond threshold AND the stratified (by case) bootstrap 95% CI of current - baseline excludes 0.
+- `agentgate serve` added to expose Prometheus /metrics (optional `metrics` extra).
 
 ## Open questions
 - GitHub remote: repo name/owner for the demo PR (M5). `gh` CLI is not installed locally.

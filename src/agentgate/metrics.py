@@ -45,7 +45,7 @@ CORE_METRICS: list[MetricSpec] = [
     ),
     MetricSpec("steps", "Steps / run", False, lambda r: float(r.steps), "{:.2f}"),
     MetricSpec("cost_usd", "Equivalent USD / run", False, lambda r: r.cost_usd, "${:.6f}"),
-    MetricSpec("latency_s", "Latency / run (s)", False, lambda r: r.latency_s, "{:.2f}"),
+    MetricSpec("latency_s", "Wall time / run (s)", False, lambda r: r.latency_s, "{:.2f}"),
 ]
 
 

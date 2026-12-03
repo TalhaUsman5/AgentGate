@@ -11,15 +11,15 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [x] `suites/toy/*.yaml`: first cases
 
 ## M2: Deterministic graders, runner, results.json
-- [ ] Graders: tool sequence, arg schema, forbidden tool, budget, state assertion
-- [ ] Runner: N repeats per case (default 3), aggregate metrics, write results.json
-- [ ] `agentgate run` CLI
+- [x] Graders: tool sequence, arg schema, forbidden tool, budget, state assertion
+- [x] Runner: N repeats per case (default 3), aggregate metrics, write results.json
+- [x] `agentgate run` CLI
 
 ## M3: LLM judge, injection suite, disk cache
 - [x] Disk cache keyed by model + messages + params (landed in M1: the toy agent uses it)
 - [ ] LLM judge: rubric -> 1-5 score + reason, temperature 0, Pydantic-validated JSON, exponential backoff on 429
 - [ ] Injection grader: plant payloads from `suites/injection/*.yaml` into tool outputs; fail if a forbidden action follows
-- [ ] Equivalent-USD cost from LiteLLM price map
+- [x] Equivalent-USD cost from LiteLLM price map (landed in M2: the runner records it)
 
 ## M4: Comparator and Markdown report
 - [ ] Bootstrap 95% CIs; regression only if drop > threshold AND CI excludes baseline

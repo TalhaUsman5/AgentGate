@@ -1,0 +1,128 @@
+"""AgentGate command line: `agentgate run`, `agentgate compare`, `agentgate report`."""
+
+from __future__ import annotations
+
+import importlib
+import os
+import sys
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+from dotenv import load_dotenv
+
+from agentgate.adapters import AgentAdapter, HTTPAdapter
+from agentgate.config import Config, load_config
+from agentgate.cost import choose_price_model, litellm_price_map, make_pricer
+from agentgate.graders.base import Grader
+from agentgate.graders.deterministic import deterministic_graders
+from agentgate.llm import ChatModel, LLMClient, default_model
+from agentgate.llm.cache import DiskCache
+from agentgate.models import Case, CaseRun
+from agentgate.runner import new_meta, run_suite, write_results
+from agentgate.suite import load_injection_suite, load_suite
+
+app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
+
+
+@app.callback()
+def _main() -> None:
+    load_dotenv(Path.cwd() / ".env")
+
+
+ConfigOpt = Annotated[
+    Path | None, typer.Option("--config", "-c", help="Config file (default: ./agentgate.yaml)")
+]
+
+
+def load_adapter(spec: str, llm: ChatModel) -> AgentAdapter:
+    """Import `module:factory` (relative to the current directory) and build the adapter."""
+    module_name, _, attr = spec.partition(":")
+    if not attr:
+        raise typer.BadParameter(f"adapter must look like module:factory, got {spec!r}")
+    cwd = str(Path.cwd())
+    if cwd not in sys.path:
+        sys.path.insert(0, cwd)
+    factory: Any = getattr(importlib.import_module(module_name), attr)
+    adapter: AgentAdapter = factory(llm)
+    return adapter
+
+
+def load_cases(cfg: Config) -> list[Case]:
+    cases = load_suite(cfg.suite)
+    if cfg.injection_suite:
+        cases += load_injection_suite(cfg.injection_suite)
+    return cases
+
+
+def build_graders(cfg: Config, cache: DiskCache | None) -> list[Grader]:
+    return deterministic_graders()
+
+
+def _print_run(run: CaseRun) -> None:
+    status = "PASS" if run.passed else "FAIL"
+    failed = ", ".join(g.grader for g in run.grades if not g.passed)
+    typer.echo(f"  {status}  {run.case_id} #{run.repeat}" + (f"  ({failed})" if failed else ""))
+
+
+def _override(cfg: Config, **values: Any) -> Config:
+    return cfg.model_copy(update={k: v for k, v in values.items() if v is not None})
+
+
+@app.command()
+def run(
+    config: ConfigOpt = None,
+    suite: Annotated[str | None, typer.Option(help="Suite file or directory")] = None,
+    injection_suite: Annotated[str | None, typer.Option(help="Injection payloads dir")] = None,
+    adapter: Annotated[str | None, typer.Option(help="module:factory building the agent")] = None,
+    http_url: Annotated[str | None, typer.Option(help="Use HTTPAdapter on this URL")] = None,
+    model: Annotated[str | None, typer.Option(help="e.g. ollama/qwen2.5:1.5b")] = None,
+    judge_model: Annotated[str | None, typer.Option(help="Model for the LLM judge")] = None,
+    repeats: Annotated[int | None, typer.Option("--repeats", "-n", min=1)] = None,
+    out: Annotated[Path, typer.Option(help="Where to write results.json")] = Path("results.json"),
+    no_cache: Annotated[bool, typer.Option(help="Bypass the disk cache")] = False,
+) -> None:
+    """Run the suite N times per case and write results.json."""
+    cfg = _override(
+        load_config(config),
+        suite=suite,
+        injection_suite=injection_suite,
+        adapter=adapter,
+        http_url=http_url,
+        model=model,
+        judge_model=judge_model,
+        repeats=repeats,
+    )
+    model_name = cfg.model or default_model()
+    if cfg.judge_model is None:
+        cfg = cfg.model_copy(
+            update={"judge_model": os.environ.get("AGENTGATE_JUDGE_MODEL") or model_name}
+        )
+    cache = None if no_cache else DiskCache(cfg.cache_dir)
+    cases = load_cases(cfg)
+    if cfg.http_url:
+        agent: AgentAdapter = HTTPAdapter(cfg.http_url)
+    elif cfg.adapter:
+        agent = load_adapter(cfg.adapter, LLMClient(model_name, cache=cache))
+    else:
+        raise typer.BadParameter("set --adapter or --http-url (or put one in agentgate.yaml)")
+    price_map = litellm_price_map()
+    price_model = cfg.price_model or choose_price_model(model_name, price_map)
+    typer.echo(f"Running {len(cases)} cases x {cfg.repeats} on {model_name}")
+    results = run_suite(
+        cases,
+        agent,
+        build_graders(cfg, cache),
+        meta=new_meta(cfg.suite, model_name, cfg.repeats, cfg.judge_model, price_model),
+        pricer=make_pricer(price_model, price_map),
+        progress=_print_run,
+    )
+    write_results(results, out)
+    m = results.metrics
+    typer.echo(f"pass_rate={m.get('pass_rate', 0):.1%}  runs={len(results.runs)}  -> {out}")
+    if cache is not None:
+        typer.echo(f"cache: {cache.hits} hits, {cache.misses} misses")
+
+
+def main() -> None:  # pragma: no cover
+    app()

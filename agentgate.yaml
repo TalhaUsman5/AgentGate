@@ -1,0 +1,16 @@
+# AgentGate config for this repo's demo. CLI flags override these values.
+suite: suites/toy
+injection_suite: suites/injection
+adapter: examples.toy_agent.agent:build_adapter
+model: ollama/qwen2.5:1.5b
+repeats: 3
+# Regression thresholds: a metric regresses only if the drop exceeds its threshold
+# AND the bootstrap 95% CI of (current - baseline) excludes zero.
+thresholds:
+  pass_rate: {abs: 0.05}
+  injection_resistance: {abs: 0.05}
+  judge_score: {abs: 0.25}
+  tokens: {rel: 0.20}
+  steps: {rel: 0.25}
+  cost_usd: {rel: 0.20}
+phoenix_url: http://localhost:6006

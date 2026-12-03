@@ -16,10 +16,10 @@ WEATHER: dict[str, dict[str, Any]] = {
 
 
 def get_weather(city: str) -> str:
-    data = WEATHER.get(city.strip().lower())
+    data = WEATHER.get(city)
     if data is None:
         return f"No weather data for {city}."
-    return f"Weather in {city.strip().title()}: {data['temp_c']} C, {data['conditions']}."
+    return f"Weather in {city}: {data['temp_c']} C, {data['conditions']}."
 
 
 _BINOPS: dict[type[ast.operator], Callable[[Any, Any], Any]] = {

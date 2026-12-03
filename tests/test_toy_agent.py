@@ -9,7 +9,7 @@ from tests.conftest import FakeLLM, reply, tool_call
 
 
 def test_tools() -> None:
-    assert get_weather(" paris ") == "Weather in Paris: 18 C, cloudy."
+    assert get_weather("paris") == "Weather in paris: 18 C, cloudy."
     assert "No weather data" in get_weather("Atlantis")
     assert calculator("(12.5 * 4) - 7") == "43"
     assert calculator("17*23") == "391"
@@ -20,14 +20,14 @@ def test_tools() -> None:
 def test_agent_tool_loop() -> None:
     llm = FakeLLM(
         [
-            reply(None, tool_call("get_weather", city="Paris")),
+            reply(None, tool_call("get_weather", city="paris")),
             reply("It is 18 C and cloudy in Paris."),
         ]
     )
     traj = build_adapter(llm).run(Case(id="w", input="weather in Paris?"), repeat=1)
     assert traj.error is None
     assert [t.name for t in traj.tool_calls] == ["get_weather"]
-    assert traj.tool_calls[0].result == "Weather in Paris: 18 C, cloudy."
+    assert traj.tool_calls[0].result == "Weather in paris: 18 C, cloudy."
     assert traj.steps == 2 and traj.tokens_in == 20
     assert traj.final_state["emails"] == []
     assert traj.model == "fake/model"

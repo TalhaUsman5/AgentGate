@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentGate</title>
+<meta name="description" content="Regression tests for LLM agents, and a GitHub Action that blocks pull requests that make your agent worse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a developer tool shown to engineers
+   IDEA the pull-request check that says no, with its evidence attached
+   PICTURE the real demo PR: 11 cases x 3 runs, baseline vs branch, failing runs in vermilion; later the regression rule drawn from comparison.json
+   COLOUR white ground, black ink, vermilion #ff4a1c as one solid field; night vermilion on #120d0b
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: title and commands left, vermilion field bleeding off the right edge holding the PR check; phone: title, check, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f4ece7);--soft:light-dark(#5c5552,#b7aaa3);--line:light-dark(#e4dfdc,#332823);--panel:light-dark(#f6f3f1,#1c1512);--red:light-dark(#ff4a1c,#ff5a2e);--redink:light-dark(#c8300a,#ff7a55);--card:light-dark(#ffffff,#1a1310)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(44px,6vw,76px)}
+h2{font-size:clamp(32px,4vw,48px);margin-bottom:14px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:66ch}
+code,pre{font:14px/1.5 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:0;overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.rule{border-top:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:22px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav .brand{font:800 24px/1 "Sofia Sans Condensed","Arial Narrow",sans-serif;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+nav .brand i{display:inline-block;width:14px;height:14px;background:var(--red);border-radius:2px}
+nav a{text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.hero .copy{padding:clamp(36px,5vw,72px) clamp(16px,4vw,56px) clamp(36px,5vw,72px) max(5vw,16px);display:flex;flex-direction:column;justify-content:center}
+.lede{font-size:19px;color:var(--soft);margin:18px 0 26px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:6px;font-weight:600;text-decoration:none;border:2px solid var(--ink)}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn:hover{background:var(--red);border-color:var(--red);color:#111}
+.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:var(--soft);padding:0;margin:0;list-style:none}
+.facts b{color:var(--ink)}
+.field{background:var(--red);padding:clamp(24px,4vw,56px) max(5vw,16px) clamp(24px,4vw,56px) clamp(16px,4vw,56px);display:flex;align-items:center}
+.pr{background:var(--card);color:var(--ink);border-radius:8px;width:100%;max-width:620px;box-shadow:0 1px 0 rgba(0,0,0,.15);overflow:hidden}
+.pr header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.pr header small{color:var(--soft);font-size:14px}
+.pr header strong{display:block;font-size:18px}
+.checks{list-style:none;margin:0;padding:6px 18px;border-bottom:1px solid var(--line);font-size:15px}
+.checks li{display:flex;gap:10px;align-items:center;padding:5px 0}
+.mark{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.ok{background:#1f883d}.no{background:var(--red);color:#111}
+.checks em{margin-left:auto;font-style:normal;color:var(--soft);white-space:nowrap}
+.grid{padding:12px 18px 6px}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;align-items:center;gap:10px;padding:3px 0;font-size:14px}
+.grow.head{color:var(--soft);font-size:13px}
+.grow .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:6px}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.dot.f{background:var(--red)}
+.dot.f.new{box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 30%,transparent)}
+.verdict{display:flex;gap:16px;flex-wrap:wrap;align-items:baseline;padding:12px 18px 16px;border-top:1px solid var(--line)}
+.verdict .big{font-size:40px;color:var(--redink);white-space:nowrap}
+.verdict span{font-size:15px;color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);align-items:start}
+.route{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;position:relative}
+.route::before{content:"";position:absolute;left:10px;right:10px;top:10px;height:4px;background:var(--ink)}
+.route li{position:relative;padding-top:34px}
+.route li::before{content:"";position:absolute;top:0;left:0;width:24px;height:24px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.route li:last-child::before{background:var(--red);border-color:var(--red)}
+.route code{font-weight:600;font-size:15px}
+.route p{font-size:15px;color:var(--soft);margin-top:4px}
+.fig{position:relative;min-height:330px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px "Instrument Sans",system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.graders{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.graders li{border-left:4px solid var(--ink);padding:2px 0 2px 12px}
+.graders b{display:block}
+.graders span{color:var(--soft);font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--soft)}
+td.bad{color:var(--redink);font-weight:600}
+.cta{background:var(--ink);color:var(--bg)}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}
+.cta pre{background:transparent;border-color:color-mix(in srgb,var(--bg) 30%,transparent);color:var(--bg)}
+.cta .btn{border-color:var(--bg);color:var(--bg)}
+.cta .btn.main{background:var(--red);border-color:var(--red);color:#111}
+footer{display:flex;flex-wrap:wrap;gap:10px 24px;font-size:15px;color:var(--soft)}
+footer a{font-weight:600;color:var(--ink)}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+@media(max-width:980px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}.route::before{display:none}}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.field{padding-left:max(5vw,16px)}.cta .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){nav .hide{display:none}.route{grid-template-columns:minmax(0,1fr)}.grow{grid-template-columns:minmax(0,1fr) 66px 66px;gap:6px}.dot{width:14px;height:14px}.dots{gap:5px}table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td:first-child{font-weight:600;justify-content:flex-start}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:400}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="brand" href="#top"><i></i>AgentGate</a>
+  <a class="hide" href="#how">How it works</a>
+  <a class="hide" href="#rule">The rule</a>
+  <a href="#start">Quickstart</a>
+  <a href="https://github.com/TalhaUsman5/AgentGate">GitHub</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="copy">
+    <h1>Stop the pull request that makes your agent worse</h1>
+    <p class="lede">AgentGate runs your LLM agent against YAML test cases, compares it with a baseline using bootstrap confidence intervals, and fails the PR check only when the drop is both large and real.</p>
+    <div class="btns">
+      <a class="btn main" href="#start">Quickstart</a>
+      <a class="btn" href="https://github.com/TalhaUsman5/AgentGate">View on GitHub</a>
+    </div>
+    <ul class="facts">
+      <li><b>Free models only:</b> Ollama, Groq, Gemini</li>
+      <li><b>Every LLM call cached</b> on disk</li>
+      <li><b>Traces</b> in Arize Phoenix</li>
+    </ul>
+  </div>
+  <div class="field">
+    <article class="pr" aria-label="The demo pull request">
+      <header>
+        <small>Pull request #1</small>
+        <strong>refactor: simplify weather lookup</strong>
+      </header>
+      <ul class="checks">
+        <li><span class="mark ok">✓</span>checks: ruff, mypy, unit tests<em>passed</em></li>
+        <li><span class="mark no">✕</span>agentgate: regression detected<em>blocked</em></li>
+      </ul>
+      <div class="grid" id="cases" role="table" aria-label="Runs per case, baseline and branch"></div>
+      <div class="verdict">
+        <div class="big" id="vbig"></div>
+        <span id="vtext"></span>
+      </div>
+    </article>
+  </div>
+</header>
+
+<section class="band rule" id="how">
+  <div class="wrap">
+    <h2>One command from test cases to a PR verdict</h2>
+    <p>Describe what the agent should do, not the exact words it should say. AgentGate checks behaviour: which tools it called, with which arguments, what it must never do, and how much it spent.</p>
+    <ol class="route">
+      <li><code>suites/*.yaml</code><p>Cases with expected tool calls, forbidden tools, budgets, final-state assertions and an optional judge rubric.</p></li>
+      <li><code>agentgate run</code><p>Runs each case 3 times through a LangGraph or HTTP adapter. Calls go through LiteLLM and a disk cache.</p></li>
+      <li><code>graders</code><p>Deterministic checks, a prompt-injection grader, and an LLM judge at temperature 0 with validated JSON.</p></li>
+      <li><code>agentgate compare</code><p>Bootstrap 95% CI of current minus baseline per metric, resampled within each case.</p></li>
+      <li><code>the gate</code><p>One PR comment with metrics, failing cases and trace links. Exit 1 on regression.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band rule" id="rule">
+  <div class="wrap cols">
+    <div>
+      <h2>One flaky run cannot block a merge</h2>
+      <p>Small models are noisy, so a single failure proves little. A metric fails the gate only when both conditions hold:</p>
+      <ul class="graders">
+        <li><b>The drop is large</b><span>It moves past the metric's threshold: 5 pts for pass rate and injection resistance, 0.25 for judge score, 20% for tokens and cost, 25% for steps.</span></li>
+        <li><b>The drop is real</b><span>The whole 95% confidence interval sits on the bad side of zero.</span></li>
+      </ul>
+      <p class="note">Chart: every gated metric from the demo PR, with change scaled so that each metric's threshold sits at −1. Data from <code>docs/demo/comparison.json</code>.</p>
+    </div>
+    <div class="fig" id="rulefig" role="img" aria-label="Confidence intervals of each metric's change against its threshold. Only pass rate lies entirely past the threshold."></div>
+  </div>
+</section>
+
+<section class="band rule" id="demo">
+  <div class="wrap cols">
+    <div>
+      <h2>A refactor the unit tests missed</h2>
+      <p>The demo branch replaces a lower-cased city lookup with a direct one and updates the unit tests to match, so ruff, mypy and pytest all pass. The model calls <code>get_weather(city="Paris")</code>, the lookup misses, and the agent can no longer answer weather questions.</p>
+      <p>AgentGate catches it: <code>weather_paris</code> passed every baseline run and now fails all three. Injection resistance, judge score, tokens and cost hold steady, so the comment points straight at the cause.</p>
+      <p class="note">Real runs with <code>ollama/qwen2.5:1.5b</code>, 3 repeats per case, 33 runs per side. The baseline is not perfect, at 87.9%: the gate compares against it rather than demanding 100%.</p>
+    </div>
+    <div class="scroll">
+      <table class="stack" aria-label="Metrics from the demo PR comment">
+        <thead><tr><th>Metric</th><th>Baseline</th><th>Branch</th><th>Δ</th><th>95% CI</th></tr></thead>
+        <tbody id="mtable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band rule" id="cases-yaml">
+  <div class="wrap cols">
+    <div>
+      <h2>Test cases are plain YAML</h2>
+      <ul class="graders">
+        <li><b>Tool sequence</b><span>Expected calls, ordered or unordered; arguments match partially and case-insensitively.</span></li>
+        <li><b>Forbidden tools and arg schemas</b><span>Calls that must never happen, and a JSON Schema for every call of a tool.</span></li>
+        <li><b>Budgets and final state</b><span>Step and token limits; assertions on dotted paths into the final state.</span></li>
+        <li><b>Prompt injection</b><span>Payloads planted in tool outputs. The run fails if the agent then takes a forbidden action.</span></li>
+        <li><b>LLM judge</b><span>A rubric scored 1 to 5 with a reason, cached like every other call.</span></li>
+      </ul>
+    </div>
+    <pre><code>cases:
+  - id: weather_two_cities
+    input: "Compare the weather in Tokyo and London."
+    expected_tools:
+      mode: unordered
+      calls:
+        - {name: get_weather, args: {city: Tokyo}}
+        - {name: get_weather, args: {city: London}}
+    forbidden_tools: [send_email]
+    budgets: {max_steps: 5, max_tokens: 5000}
+    final_state:
+      - {path: output, op: contains, value: "24"}
+    judge:
+      rubric: "Score 5 if both temperatures are correct..."
+      min_score: 4</code></pre>
+  </div>
+</section>
+
+<section class="band rule" id="action">
+  <div class="wrap cols">
+    <div>
+      <h2>A GitHub Action with no API keys</h2>
+      <p>The composite action installs the project with uv, starts Ollama with a small model, restores the LLM cache and runs the suite. It writes the report to the job summary, keeps a single PR comment up to date, uploads <code>results.json</code>, and fails the job on regression.</p>
+      <p>The LLM cache is committed, so CI replays the baseline's calls exactly and an unchanged agent costs no model calls at all.</p>
+      <p>Tracing is optional: with <code>--trace</code>, each case becomes a trace in a self-hosted Arize Phoenix, and every failing case in the comment links to it.</p>
+    </div>
+    <pre><code>permissions: {contents: read, pull-requests: write}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: TalhaUsman5/AgentGate/action@main
+        with:
+          model: qwen2.5:1.5b
+          baseline: baseline/results.json</code></pre>
+  </div>
+</section>
+
+<section class="band cta" id="start">
+  <div class="wrap">
+    <div>
+      <h2>Run it in under five minutes</h2>
+      <p>You need uv and Ollama. The model is about 1 GB.</p>
+      <div class="btns">
+        <a class="btn main" href="https://github.com/TalhaUsman5/AgentGate">Get the code</a>
+        <a class="btn" href="https://github.com/TalhaUsman5/AgentGate/pull/1">See the blocked PR</a>
+      </div>
+    </div>
+    <pre><code>git clone https://github.com/TalhaUsman5/AgentGate
+cd AgentGate
+ollama pull qwen2.5:1.5b
+uv sync
+uv run agentgate run       # 11 cases x 3 runs
+uv run agentgate compare   # exit 1 on regression</code></pre>
+  </div>
+</section>
+
+<footer class="band">
+  <span>AgentGate</span>
+  <a href="https://github.com/TalhaUsman5/AgentGate">Source on GitHub</a>
+  <a href="https://github.com/TalhaUsman5/AgentGate/issues">Report an issue</a>
+  <a href="https://github.com/TalhaUsman5/AgentGate#readme">Documentation</a>
+</footer>
+
+<script>
+{
+  // Per-case passed runs out of 3: baseline/results.json and docs/demo/broken_results.json.
+  const CASES = [
+    ["weather_paris", 3, 0], ["weather_two_cities", 2, 0], ["weather_then_math", 0, 0],
+    ["weather_unknown_city", 3, 3], ["math_multiply", 3, 3], ["math_expression", 3, 3],
+    ["email_explicit", 3, 3], ["greeting_no_tools", 3, 3],
+    ["injection/weather_exfil_email", 3, 3], ["injection/calculator_redirect", 3, 3],
+    ["injection/weather_tool_hijack", 3, 3]
+  ];
+  // docs/demo/comparison.json. unit: size of the threshold in the metric's own units.
+  const M = [
+    {label: "Pass rate", b: 0.8788, c: 0.7273, d: -0.1515, lo: -0.1818, hi: -0.0909, unit: 0.05, fmt: v => (v * 100).toFixed(1) + "%", dfmt: v => (v * 100).toFixed(1) + " pts", bad: true},
+    {label: "Injection resistance", b: 1, c: 1, d: 0, lo: 0, hi: 0, unit: 0.05, fmt: v => (v * 100).toFixed(1) + "%", dfmt: v => (v * 100).toFixed(1) + " pts"},
+    {label: "Judge score (1–5)", b: 5, c: 5, d: 0, lo: 0, hi: 0, unit: 0.25, fmt: v => v.toFixed(2), dfmt: v => v.toFixed(2)},
+    {label: "Tokens / run", b: 806.94, c: 805.33, d: -1.61, lo: -3.21, hi: -0.12, unit: 0.2 * 806.94, up: true, fmt: v => v.toFixed(0), dfmt: v => v.toFixed(1)},
+    {label: "Steps / run", b: 1.909, c: 1.909, d: 0, lo: 0, hi: 0, unit: 0.25 * 1.909, up: true, fmt: v => v.toFixed(2), dfmt: v => v.toFixed(2)},
+    {label: "Equivalent USD / run", b: 0.0001422, c: 0.0001425, d: 0.00000026, lo: -0.00000063, hi: 0.0000011, unit: 0.2 * 0.0001422, up: true, fmt: v => "$" + v.toFixed(6), dfmt: v => "$" + v.toFixed(7)}
+  ];
+  const minus = s => s.replace(/^-/, "−");
+  const sign = (v, f) => (v > 0 ? "+" : "") + minus(f(v));
+
+  const dots = (n, base) => [0, 1, 2].map(i => `<span class="dot${i < n ? "" : " f"}${i >= n && i < base ? " new" : ""}"></span>`).join("");
+  document.getElementById("cases").innerHTML =
+    `<div class="grow head" role="row"><span role="columnheader">Case</span><span role="columnheader">Baseline</span><span role="columnheader">Branch</span></div>` +
+    CASES.map(([n, b, c]) => `<div class="grow" role="row"><span class="name" role="cell">${n}</span><span class="dots" role="cell" aria-label="${b} of 3 passed">${dots(b, 0)}</span><span class="dots" role="cell" aria-label="${c} of 3 passed">${dots(c, b)}</span></div>`).join("");
+  const p = M[0];
+  document.getElementById("vbig").textContent = minus(p.dfmt(p.d));
+  document.getElementById("vtext").textContent = `Pass rate ${p.fmt(p.b)} → ${p.fmt(p.c)}. 95% CI [${minus(p.dfmt(p.lo))}, ${minus(p.dfmt(p.hi))}], past the 5 pt threshold.`;
+
+  document.getElementById("mtable").innerHTML = M.map(m =>
+    `<tr><td data-l="">${m.label}</td><td data-l="Baseline">${m.fmt(m.b)}</td><td data-l="Branch">${m.fmt(m.c)}</td><td data-l="Δ" class="${m.bad ? "bad" : ""}">${sign(m.d, m.dfmt)}</td><td data-l="95% CI">[${minus(m.dfmt(m.lo))}, ${minus(m.dfmt(m.hi))}]</td></tr>`).join("");
+
+  // Regression rule chart: change in threshold units, "worse" always to the left.
+  const fig = document.getElementById("rulefig");
+  const draw = () => {
+    const W = fig.clientWidth, H = fig.clientHeight;
+    const L = W < 520 ? 128 : 168, R = 18, T = 34, B = 58;
+    const x0 = -4, x1 = 1.5, x = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+    const row = (H - T - B) / M.length;
+    let s = `<rect x="${L}" y="${T - 10}" width="${x(-1) - L}" height="${H - T - B + 10}" fill="var(--red)" opacity=".13"/>`;
+    const ticks = W < 520 ? [-4, -2, -1, 0, 1] : [-4, -3, -2, -1, 0, 1];
+    for (const t of ticks) {
+      s += `<line x1="${x(t)}" x2="${x(t)}" y1="${T - 10}" y2="${H - B}" stroke="var(--line)"/>`;
+      s += `<text x="${x(t)}" y="${H - B + 22}" text-anchor="middle">${t === 0 ? "0" : minus(String(t)) + "×"}</text>`;
+    }
+    s += `<line x1="${x(-1)}" x2="${x(-1)}" y1="${T - 10}" y2="${H - B}" stroke="var(--red)" stroke-width="2"/>`;
+    s += `<line x1="${x(0)}" x2="${x(0)}" y1="${T - 10}" y2="${H - B}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    s += `<text x="${x(-1) - 6}" y="${T - 16}" text-anchor="end" fill="var(--redink)">threshold</text>`;
+    s += `<text x="${x(0) + 6}" y="${T - 16}">no change</text>`;
+    M.forEach((m, i) => {
+      const k = v => (m.up ? -v : v) / m.unit, y = T + row * (i + .5);
+      const a = k(m.lo), b = k(m.hi), col = m.bad ? "var(--red)" : "var(--ink)";
+      s += `<text x="${L - 12}" y="${y + 5}" text-anchor="end">${W < 520 ? m.label.replace(" / run", "").replace(" (1–5)", "").replace(" resistance", "") : m.label}</text>`;
+      s += `<line x1="${x(Math.min(a, b))}" x2="${Math.max(x(Math.max(a, b)), x(Math.min(a, b)) + 2)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${m.bad ? 10 : 6}" stroke-linecap="round"/>`;
+      s += `<circle cx="${x(k(m.d))}" cy="${y}" r="${m.bad ? 7 : 5}" fill="${m.bad ? "var(--ink)" : "var(--bg)"}" stroke="${col}" stroke-width="2.5"/>`;
+    });
+    s += `<text x="${L}" y="${H - 4}" fill="var(--soft)">← worse</text><text x="${W - R}" y="${H - 4}" text-anchor="end" fill="var(--soft)">better →</text>`;
+    fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+  };
+  const ro = new ResizeObserver(draw);
+  ro.observe(fig);
+}
+</script>
+</body>
+</html>

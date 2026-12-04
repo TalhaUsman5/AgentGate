@@ -1,7 +1,7 @@
 You are building AgentGate, an open-source evaluation and regression-testing harness for LLM agents, plus a GitHub Action that blocks merges on regressions.
 
 CONSTRAINTS
-- Python 3.12, uv, pytest, ruff, mypy (strict on src/). MIT license.
+- Python 3.12, uv, pytest, ruff, mypy (strict on src/).
 - Only free, no-billing services: Ollama (OpenAI-compatible at http://localhost:11434/v1), Groq free plan, Gemini API free tier, via LiteLLM. Never hard-code keys; read from .env. Default every test and example to Ollama so CI needs no keys.
 - Self-hosted Arize Phoenix for tracing (docker-compose). OpenTelemetry/OpenInference instrumentation for LangGraph.
 - Cache every LLM call on disk, keyed by model + messages + params, so reruns are free and reproducible.

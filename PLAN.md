@@ -3,7 +3,7 @@
 Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a commit.
 
 ## M1: Models, suite loader, toy agent
-- [x] Project scaffold: `pyproject.toml` (uv, Python 3.12), ruff, mypy, pytest config, LICENSE (MIT), `.env.example`, `.gitignore`
+- [x] Project scaffold: `pyproject.toml` (uv, Python 3.12), ruff, mypy, pytest config, `.env.example`, `.gitignore`
 - [x] `models.py`: Case, ExpectedToolCalls (ordered/unordered), Budgets, StateAssertion, JudgeRubric, ToolCall, Message, Trajectory
 - [x] `suite.py`: load and validate YAML suites
 - [x] `adapters/`: AgentAdapter protocol, LangGraphAdapter, HTTPAdapter

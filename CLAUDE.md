@@ -4,7 +4,7 @@ Open-source evaluation and regression-testing harness for LLM agents, plus a Git
 Action that blocks merges on regressions. Full spec: `AgentGate.md`. Milestones: `PLAN.md`.
 
 ## Hard rules
-- Python 3.12, managed with `uv`. MIT license.
+- Python 3.12, managed with `uv`. No license file (removed at the owner's request).
 - Free, no-billing providers only: Ollama (default), Groq free plan, Gemini free tier, all via LiteLLM.
 - Never hard-code API keys; read from `.env` (see `.env.example`). `.env` is git-ignored.
 - Every test and example defaults to Ollama (`http://localhost:11434/v1`) so CI needs no keys.

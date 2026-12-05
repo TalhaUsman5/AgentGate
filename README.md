@@ -15,6 +15,23 @@ metric fails the gate only when the drop is both **large** (beyond a threshold) 
 - Prompt-injection suite: payloads are planted in tool outputs, and the run fails if the agent then takes a forbidden action.
 - Traces go to a self-hosted Arize Phoenix, and every failing case in the PR comment links to its trace.
 
+## Web app
+
+`site/` holds a website and a browser app, deployed to GitHub Pages by
+`.github/workflows/pages.yml`. The app runs entirely in the browser: nothing you load is uploaded.
+
+- **Compare**: load two `results.json` files and get the verdict, confidence intervals,
+  failing cases and the PR comment. It uses the same seed, random generator, float summation
+  and rounding as the CLI, so its numbers equal `agentgate compare` exactly.
+- **Test cases**: edit a YAML suite and check every case against the same schema as `agentgate run`.
+- **CI setup**: describe your agent (LangGraph or an HTTP endpoint) and get `agentgate.yaml`,
+  the workflow and the commands to record a baseline.
+
+Preview it locally with `uv run python -m http.server 8000 --directory site`, or open
+`site/app.html` directly. After changing the Pydantic models or the demo files, run
+`uv run python scripts/build_site.py` and commit the regenerated files; `tests/test_site.py`
+fails until you do, and also checks the browser code against the Python code (needs Node).
+
 ## Architecture
 
 ```mermaid

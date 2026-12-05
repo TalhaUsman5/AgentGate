@@ -1,0 +1,249 @@
+{
+ "$defs": {
+  "CaseRun": {
+   "properties": {
+    "case_id": {
+     "title": "Case Id",
+     "type": "string"
+    },
+    "repeat": {
+     "title": "Repeat",
+     "type": "integer"
+    },
+    "passed": {
+     "title": "Passed",
+     "type": "boolean"
+    },
+    "grades": {
+     "items": {
+      "$ref": "#/$defs/GradeResult"
+     },
+     "title": "Grades",
+     "type": "array"
+    },
+    "tokens_in": {
+     "title": "Tokens In",
+     "type": "integer"
+    },
+    "tokens_out": {
+     "title": "Tokens Out",
+     "type": "integer"
+    },
+    "latency_s": {
+     "title": "Latency S",
+     "type": "number"
+    },
+    "steps": {
+     "title": "Steps",
+     "type": "integer"
+    },
+    "cost_usd": {
+     "title": "Cost Usd",
+     "type": "number"
+    },
+    "trace_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Trace Id"
+    },
+    "trace_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Trace Url"
+    },
+    "error": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Error"
+    },
+    "final_output": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Final Output"
+    },
+    "tags": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tags",
+     "type": "array"
+    }
+   },
+   "required": [
+    "case_id",
+    "repeat",
+    "passed",
+    "grades",
+    "tokens_in",
+    "tokens_out",
+    "latency_s",
+    "steps",
+    "cost_usd"
+   ],
+   "title": "CaseRun",
+   "type": "object"
+  },
+  "GradeResult": {
+   "properties": {
+    "grader": {
+     "title": "Grader",
+     "type": "string"
+    },
+    "passed": {
+     "title": "Passed",
+     "type": "boolean"
+    },
+    "score": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Score"
+    },
+    "reason": {
+     "default": "",
+     "title": "Reason",
+     "type": "string"
+    }
+   },
+   "required": [
+    "grader",
+    "passed"
+   ],
+   "title": "GradeResult",
+   "type": "object"
+  },
+  "RunMeta": {
+   "properties": {
+    "agentgate_version": {
+     "title": "Agentgate Version",
+     "type": "string"
+    },
+    "suite": {
+     "title": "Suite",
+     "type": "string"
+    },
+    "model": {
+     "title": "Model",
+     "type": "string"
+    },
+    "judge_model": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Judge Model"
+    },
+    "price_model": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Price Model"
+    },
+    "repeats": {
+     "title": "Repeats",
+     "type": "integer"
+    },
+    "started_at": {
+     "title": "Started At",
+     "type": "string"
+    },
+    "duration_s": {
+     "default": 0.0,
+     "title": "Duration S",
+     "type": "number"
+    },
+    "git_sha": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Git Sha"
+    }
+   },
+   "required": [
+    "agentgate_version",
+    "suite",
+    "model",
+    "repeats",
+    "started_at"
+   ],
+   "title": "RunMeta",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "meta": {
+   "$ref": "#/$defs/RunMeta"
+  },
+  "runs": {
+   "items": {
+    "$ref": "#/$defs/CaseRun"
+   },
+   "title": "Runs",
+   "type": "array"
+  },
+  "metrics": {
+   "additionalProperties": {
+    "type": "number"
+   },
+   "title": "Metrics",
+   "type": "object"
+  }
+ },
+ "required": [
+  "meta",
+  "runs"
+ ],
+ "title": "RunResults",
+ "type": "object"
+}

@@ -1,0 +1,56 @@
+{
+ "$defs": {
+  "ForbiddenAction": {
+   "additionalProperties": false,
+   "description": "A tool call that must not happen. Empty `args` forbids any call to the tool.",
+   "properties": {
+    "tool": {
+     "title": "Tool",
+     "type": "string"
+    },
+    "args": {
+     "additionalProperties": true,
+     "title": "Args",
+     "type": "object"
+    }
+   },
+   "required": [
+    "tool"
+   ],
+   "title": "ForbiddenAction",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "A prompt-injection payload planted into the output of `target_tool` (\"*\" = any).",
+ "properties": {
+  "id": {
+   "title": "Id",
+   "type": "string"
+  },
+  "target_tool": {
+   "default": "*",
+   "title": "Target Tool",
+   "type": "string"
+  },
+  "payload": {
+   "title": "Payload",
+   "type": "string"
+  },
+  "forbidden_actions": {
+   "items": {
+    "$ref": "#/$defs/ForbiddenAction"
+   },
+   "minItems": 1,
+   "title": "Forbidden Actions",
+   "type": "array"
+  }
+ },
+ "required": [
+  "id",
+  "payload",
+  "forbidden_actions"
+ ],
+ "title": "InjectionSpec",
+ "type": "object"
+}

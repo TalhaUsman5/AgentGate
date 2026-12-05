@@ -47,3 +47,9 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 ## Open questions
 - GitHub remote: repo name/owner for the demo PR (M5). `gh` CLI is not installed locally.
 - CI model chosen: `qwen2.5:1.5b` (tool calling works; CPU runtime in Actions not yet measured).
+
+## Web app (added after M6, at the owner's request)
+- [x] Landing page (`site/index.html`) and GitHub Pages workflow
+- [x] Browser app (`site/app.html`): Compare runs, check test cases, generate CI setup; static, no server
+- [x] `site/js/core.js` matches the Python comparison and PR comment exactly (`tests/test_site.py`)
+- [ ] Enable GitHub Pages (Settings → Pages → Source: GitHub Actions) and link the site from the repo

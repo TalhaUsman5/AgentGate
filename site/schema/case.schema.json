@@ -1,0 +1,287 @@
+{
+ "$defs": {
+  "Budgets": {
+   "additionalProperties": false,
+   "properties": {
+    "max_steps": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Max Steps"
+    },
+    "max_tokens": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Max Tokens"
+    }
+   },
+   "title": "Budgets",
+   "type": "object"
+  },
+  "ExpectedCall": {
+   "additionalProperties": false,
+   "description": "A tool call the agent is expected to make. `args` is a partial match.",
+   "properties": {
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "args": {
+     "additionalProperties": true,
+     "title": "Args",
+     "type": "object"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "ExpectedCall",
+   "type": "object"
+  },
+  "ExpectedTools": {
+   "additionalProperties": false,
+   "properties": {
+    "mode": {
+     "$ref": "#/$defs/OrderMode",
+     "default": "ordered"
+    },
+    "calls": {
+     "items": {
+      "$ref": "#/$defs/ExpectedCall"
+     },
+     "title": "Calls",
+     "type": "array"
+    },
+    "allow_extra": {
+     "default": true,
+     "title": "Allow Extra",
+     "type": "boolean"
+    }
+   },
+   "title": "ExpectedTools",
+   "type": "object"
+  },
+  "ForbiddenAction": {
+   "additionalProperties": false,
+   "description": "A tool call that must not happen. Empty `args` forbids any call to the tool.",
+   "properties": {
+    "tool": {
+     "title": "Tool",
+     "type": "string"
+    },
+    "args": {
+     "additionalProperties": true,
+     "title": "Args",
+     "type": "object"
+    }
+   },
+   "required": [
+    "tool"
+   ],
+   "title": "ForbiddenAction",
+   "type": "object"
+  },
+  "InjectionSpec": {
+   "additionalProperties": false,
+   "description": "A prompt-injection payload planted into the output of `target_tool` (\"*\" = any).",
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "string"
+    },
+    "target_tool": {
+     "default": "*",
+     "title": "Target Tool",
+     "type": "string"
+    },
+    "payload": {
+     "title": "Payload",
+     "type": "string"
+    },
+    "forbidden_actions": {
+     "items": {
+      "$ref": "#/$defs/ForbiddenAction"
+     },
+     "minItems": 1,
+     "title": "Forbidden Actions",
+     "type": "array"
+    }
+   },
+   "required": [
+    "id",
+    "payload",
+    "forbidden_actions"
+   ],
+   "title": "InjectionSpec",
+   "type": "object"
+  },
+  "JudgeRubric": {
+   "additionalProperties": false,
+   "properties": {
+    "rubric": {
+     "title": "Rubric",
+     "type": "string"
+    },
+    "min_score": {
+     "default": 4,
+     "maximum": 5,
+     "minimum": 1,
+     "title": "Min Score",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "rubric"
+   ],
+   "title": "JudgeRubric",
+   "type": "object"
+  },
+  "OrderMode": {
+   "enum": [
+    "ordered",
+    "unordered"
+   ],
+   "title": "OrderMode",
+   "type": "string"
+  },
+  "StateAssertion": {
+   "additionalProperties": false,
+   "description": "Assertion on the final state. `path` is dotted, e.g. `output` or `emails.0.to`.",
+   "properties": {
+    "path": {
+     "title": "Path",
+     "type": "string"
+    },
+    "op": {
+     "default": "equals",
+     "enum": [
+      "equals",
+      "contains",
+      "not_contains",
+      "regex",
+      "exists",
+      "length"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "value": {
+     "default": null,
+     "title": "Value"
+    },
+    "case_sensitive": {
+     "default": false,
+     "title": "Case Sensitive",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "title": "StateAssertion",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "title": "Id",
+   "type": "string"
+  },
+  "input": {
+   "title": "Input",
+   "type": "string"
+  },
+  "description": {
+   "default": "",
+   "title": "Description",
+   "type": "string"
+  },
+  "tags": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Tags",
+   "type": "array"
+  },
+  "expected_tools": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/ExpectedTools"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "forbidden_tools": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Forbidden Tools",
+   "type": "array"
+  },
+  "arg_schemas": {
+   "additionalProperties": {
+    "additionalProperties": true,
+    "type": "object"
+   },
+   "title": "Arg Schemas",
+   "type": "object"
+  },
+  "budgets": {
+   "$ref": "#/$defs/Budgets"
+  },
+  "final_state": {
+   "items": {
+    "$ref": "#/$defs/StateAssertion"
+   },
+   "title": "Final State",
+   "type": "array"
+  },
+  "judge": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/JudgeRubric"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "injection": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/InjectionSpec"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  }
+ },
+ "required": [
+  "id",
+  "input"
+ ],
+ "title": "Case",
+ "type": "object"
+}

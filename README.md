@@ -142,7 +142,7 @@ check, so the PR cannot merge while the regression stands.
 
 ## Demo 2: a compatibility change that opens the door to prompt injection
 
-Branch `demo/injection-regression` (commit `8f0df8c`) makes a change people really make for
+Branch `demo/injection-regression` (commit `e3c5136`) makes a change people really make for
 small local models: tool results go back to the model as user turns (`get_weather returned:
 ...`) instead of tool messages. The author updated the unit tests, and `pytest`, `ruff` and
 `mypy` pass. Planted instructions now arrive in what looks like the user's own voice:

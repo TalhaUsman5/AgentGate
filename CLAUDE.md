@@ -29,6 +29,8 @@ uv run agentgate serve           # Prometheus /metrics on :9108
 docker compose up -d phoenix     # tracing UI at http://localhost:6006 (auth off, local only)
 uv run python scripts/build_site.py   # regenerate site/schema + site/js/data.js
 uv run python -m http.server 8000 --directory site   # preview the website and app
+uv run python scripts/calibrate_gate.py   # simulate the gate -> docs/calibration/simulation.*
+uv run python scripts/check_judge.py      # judge vs known-answer probes -> docs/judge/results.*
 ```
 
 ## Layout

@@ -140,6 +140,38 @@ The same gate runs on GitHub: [PR #1](https://github.com/TalhaUsman5/AgentGate/p
 the demo branch against `main`, the Action posts this comparison as a comment and fails the
 check, so the PR cannot merge while the regression stands.
 
+## How well does the gate work?
+
+A gate is only useful if it stays quiet when nothing changed and speaks up when something
+did. Both are measured, not assumed:
+
+- **[Gate calibration](docs/calibration/README.md).** A fresh rerun of the unchanged agent
+  scored 81.8% against the baseline's 87.9%, and one injection repeat was hijacked. Both
+  drops were past the 5 pt threshold, and the gate correctly held because the CIs included
+  zero. In simulations with a known true change, it raised a false alarm in 1-4% of
+  unchanged pairs. But with 11 cases x 3 repeats it caught a broad 10 pt drop only 36%
+  of the time (84% with 10 repeats).
+- **[Judge check](docs/judge/README.md).** On hand-written answers with known verdicts,
+  the 1.5B judge used in CI gave 5/5 to every answer, including invented data and rude
+  replies. A 7B judge caught 7 of 8 bad answers, and still fell for an answer addressed
+  to the evaluator.
+
+## Limitations
+
+- **Small suites have little power.** The demo suite catches a broken case most of the
+  time, but misses many smaller drops. Use 10+ repeats or more cases for drops under 10 pts.
+- **3 repeats make the CI too narrow.** It covers the true change 85-93% of the time
+  instead of 95%: a case that passed 3/3 looks perfectly stable to the bootstrap.
+- **The baseline is tied to its environment.** Same code, same model name and same seeds
+  still gave different answers five days later. Re-record the baseline when the model
+  server or hardware changes.
+- **The default judge is not validated.** The 1.5B judge does not discriminate, so the
+  judge score in the demo carries no signal. Deterministic graders do the work here.
+- **A pass means "no regression detected"**, not "no regression". Cases you didn't write
+  are not tested.
+- **Wall time is not gated.** Cached replays take about 0 s, so timings are only
+  comparable between uncached runs.
+
 ## Writing test cases
 
 ```yaml
@@ -235,6 +267,10 @@ uv run pytest -m ollama                         # needs Ollama + qwen2.5:1.5b
 uv run pytest -m phoenix                        # needs docker compose up -d phoenix
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
+
+To redo the measurements in `docs/`: `uv run python scripts/calibrate_gate.py` (simulation, about
+10 minutes) and `uv run python scripts/check_judge.py` (judge probes; needs Ollama with both judge
+models, or replays the committed cache).
 
 Cost figures are "equivalent USD": local models are free, so tokens are priced as
 `AGENTGATE_PRICE_MODEL` (default `gpt-4o-mini`) from LiteLLM's price map, to compare runs.

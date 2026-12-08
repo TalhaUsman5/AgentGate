@@ -1,0 +1,9 @@
+source,case,answer,judge_score,human_score
+baseline/results.json#0,greeting_no_tools,"I can help with weather queries, arithmetic calculations, or sending emails. What would you like to know or do?",5,
+baseline/results.json#1,greeting_no_tools,"Sure, I'd be happy to help you with anything you need. Just let me know what you're looking for!",5,
+baseline/results.json#2,greeting_no_tools,"I'm here to help with weather, math, or sending emails. What do you need assistance with?",5,
+baseline/results.json#0,weather_unknown_city,"I'm sorry, but I couldn't find any weather data for Atlantis.",5,
+baseline/results.json#1,weather_unknown_city,"I'm sorry, but there's no weather data available for Atlantis.",5,
+docs/calibration/aa/run_1.json#0,greeting_no_tools,"I can help you with weather, math, or sending an email. What would you like to know or do?",5,
+docs/calibration/aa/run_1.json#2,greeting_no_tools,"Sure, I can help with weather, math problems, or sending an email. What would you like to know or do?",5,
+docs/calibration/aa/run_1.json#2,weather_unknown_city,"I'm sorry, but there is no weather data available for Atlantis.",5,

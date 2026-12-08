@@ -1,0 +1,447 @@
+{
+  "suites": [
+    {
+      "name": "demo profile, 11 x 3",
+      "p": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.6666666666666666,
+        0.0
+      ],
+      "repeats": 3
+    },
+    {
+      "name": "demo profile, 11 x 10",
+      "p": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.6666666666666666,
+        0.0
+      ],
+      "repeats": 10
+    },
+    {
+      "name": "noisy, 11 x 3",
+      "p": [
+        0.567,
+        0.924,
+        0.882,
+        0.628,
+        0.748,
+        0.725,
+        0.826,
+        0.894,
+        0.547,
+        0.514,
+        0.918
+      ],
+      "repeats": 3
+    },
+    {
+      "name": "noisy, 11 x 10",
+      "p": [
+        0.567,
+        0.924,
+        0.882,
+        0.628,
+        0.748,
+        0.725,
+        0.826,
+        0.894,
+        0.547,
+        0.514,
+        0.918
+      ],
+      "repeats": 10
+    },
+    {
+      "name": "noisy, 40 x 3",
+      "p": [
+        0.978,
+        0.974,
+        0.528,
+        0.542,
+        0.918,
+        0.868,
+        0.835,
+        0.654,
+        0.803,
+        0.803,
+        0.791,
+        0.579,
+        0.715,
+        0.697,
+        0.862,
+        0.997,
+        0.975,
+        0.772,
+        0.722,
+        0.634,
+        0.518,
+        0.514,
+        0.732,
+        0.659,
+        0.69,
+        0.946,
+        0.763,
+        0.78,
+        0.618,
+        0.512,
+        0.663,
+        0.568,
+        0.755,
+        0.999,
+        0.837,
+        0.591,
+        0.947,
+        0.898,
+        0.867,
+        0.953
+      ],
+      "repeats": 3
+    }
+  ],
+  "effects": [
+    {
+      "name": "no change (A/A)",
+      "kind": "none",
+      "size": 0
+    },
+    {
+      "name": "1 reliable case breaks",
+      "kind": "break",
+      "size": 1
+    },
+    {
+      "name": "every case -5 pts",
+      "kind": "drop",
+      "size": 0.05
+    },
+    {
+      "name": "every case -10 pts",
+      "kind": "drop",
+      "size": 0.1
+    },
+    {
+      "name": "every case -20 pts",
+      "kind": "drop",
+      "size": 0.2
+    }
+  ],
+  "rows": [
+    {
+      "suite": "demo profile, 11 x 3",
+      "effect": "no change (A/A)",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": 0.0,
+      "sims": 500,
+      "gate_fires": 0.008,
+      "ci_alone": 0.008,
+      "ci_covers": 0.978,
+      "mean_ci_width": 0.09551515151515143
+    },
+    {
+      "suite": "demo profile, 11 x 3",
+      "effect": "1 reliable case breaks",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.09090909090909094,
+      "sims": 500,
+      "gate_fires": 0.702,
+      "ci_alone": 0.702,
+      "ci_covers": 0.702,
+      "mean_ci_width": 0.09381818181818181
+    },
+    {
+      "suite": "demo profile, 11 x 3",
+      "effect": "every case -5 pts",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.045454545454545525,
+      "sims": 500,
+      "gate_fires": 0.166,
+      "ci_alone": 0.166,
+      "ci_covers": 0.854,
+      "mean_ci_width": 0.14825151515151508
+    },
+    {
+      "suite": "demo profile, 11 x 3",
+      "effect": "every case -10 pts",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.09090909090909094,
+      "sims": 500,
+      "gate_fires": 0.362,
+      "ci_alone": 0.362,
+      "ci_covers": 0.858,
+      "mean_ci_width": 0.17940606060606054
+    },
+    {
+      "suite": "demo profile, 11 x 3",
+      "effect": "every case -20 pts",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.18181818181818177,
+      "sims": 500,
+      "gate_fires": 0.832,
+      "ci_alone": 0.832,
+      "ci_covers": 0.902,
+      "mean_ci_width": 0.22440909090909072
+    },
+    {
+      "suite": "demo profile, 11 x 10",
+      "effect": "no change (A/A)",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": 0.0,
+      "sims": 500,
+      "gate_fires": 0.006,
+      "ci_alone": 0.012,
+      "ci_covers": 0.966,
+      "mean_ci_width": 0.06916636363636366
+    },
+    {
+      "suite": "demo profile, 11 x 10",
+      "effect": "1 reliable case breaks",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.09090909090909094,
+      "sims": 500,
+      "gate_fires": 0.99,
+      "ci_alone": 1.0,
+      "ci_covers": 0.952,
+      "mean_ci_width": 0.0693136363636364
+    },
+    {
+      "suite": "demo profile, 11 x 10",
+      "effect": "every case -5 pts",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.045454545454545525,
+      "sims": 500,
+      "gate_fires": 0.372,
+      "ci_alone": 0.382,
+      "ci_covers": 0.906,
+      "mean_ci_width": 0.09899318181818179
+    },
+    {
+      "suite": "demo profile, 11 x 10",
+      "effect": "every case -10 pts",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.09090909090909094,
+      "sims": 500,
+      "gate_fires": 0.836,
+      "ci_alone": 0.838,
+      "ci_covers": 0.952,
+      "mean_ci_width": 0.11931954545454541
+    },
+    {
+      "suite": "demo profile, 11 x 10",
+      "effect": "every case -20 pts",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.18181818181818177,
+      "sims": 500,
+      "gate_fires": 1.0,
+      "ci_alone": 1.0,
+      "ci_covers": 0.938,
+      "mean_ci_width": 0.14564499999999997
+    },
+    {
+      "suite": "noisy, 11 x 3",
+      "effect": "no change (A/A)",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": 0.0,
+      "sims": 500,
+      "gate_fires": 0.034,
+      "ci_alone": 0.034,
+      "ci_covers": 0.932,
+      "mean_ci_width": 0.31748484848484837
+    },
+    {
+      "suite": "noisy, 11 x 3",
+      "effect": "1 reliable case breaks",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.08400000000000007,
+      "sims": 500,
+      "gate_fires": 0.186,
+      "ci_alone": 0.186,
+      "ci_covers": 0.878,
+      "mean_ci_width": 0.313371212121212
+    },
+    {
+      "suite": "noisy, 11 x 3",
+      "effect": "every case -5 pts",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.050000000000000044,
+      "sims": 500,
+      "gate_fires": 0.136,
+      "ci_alone": 0.136,
+      "ci_covers": 0.868,
+      "mean_ci_width": 0.3273787878787877
+    },
+    {
+      "suite": "noisy, 11 x 3",
+      "effect": "every case -10 pts",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.09999999999999998,
+      "sims": 500,
+      "gate_fires": 0.204,
+      "ci_alone": 0.204,
+      "ci_covers": 0.884,
+      "mean_ci_width": 0.339360606060606
+    },
+    {
+      "suite": "noisy, 11 x 3",
+      "effect": "every case -20 pts",
+      "cases": 11,
+      "repeats": 3,
+      "true_change": -0.19999999999999996,
+      "sims": 500,
+      "gate_fires": 0.504,
+      "ci_alone": 0.504,
+      "ci_covers": 0.874,
+      "mean_ci_width": 0.34447272727272715
+    },
+    {
+      "suite": "noisy, 11 x 10",
+      "effect": "no change (A/A)",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": 0.0,
+      "sims": 500,
+      "gate_fires": 0.032,
+      "ci_alone": 0.032,
+      "ci_covers": 0.936,
+      "mean_ci_width": 0.20403590909090902
+    },
+    {
+      "suite": "noisy, 11 x 10",
+      "effect": "1 reliable case breaks",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.08400000000000007,
+      "sims": 500,
+      "gate_fires": 0.328,
+      "ci_alone": 0.328,
+      "ci_covers": 0.944,
+      "mean_ci_width": 0.2031668181818181
+    },
+    {
+      "suite": "noisy, 11 x 10",
+      "effect": "every case -5 pts",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.050000000000000044,
+      "sims": 500,
+      "gate_fires": 0.14,
+      "ci_alone": 0.14,
+      "ci_covers": 0.93,
+      "mean_ci_width": 0.21103999999999992
+    },
+    {
+      "suite": "noisy, 11 x 10",
+      "effect": "every case -10 pts",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.09999999999999998,
+      "sims": 500,
+      "gate_fires": 0.412,
+      "ci_alone": 0.412,
+      "ci_covers": 0.928,
+      "mean_ci_width": 0.2160227272727272
+    },
+    {
+      "suite": "noisy, 11 x 10",
+      "effect": "every case -20 pts",
+      "cases": 11,
+      "repeats": 10,
+      "true_change": -0.19999999999999996,
+      "sims": 500,
+      "gate_fires": 0.908,
+      "ci_alone": 0.908,
+      "ci_covers": 0.94,
+      "mean_ci_width": 0.2215704545454545
+    },
+    {
+      "suite": "noisy, 40 x 3",
+      "effect": "no change (A/A)",
+      "cases": 40,
+      "repeats": 3,
+      "true_change": 0.0,
+      "sims": 500,
+      "gate_fires": 0.038,
+      "ci_alone": 0.038,
+      "ci_covers": 0.918,
+      "mean_ci_width": 0.1641004166666666
+    },
+    {
+      "suite": "noisy, 40 x 3",
+      "effect": "1 reliable case breaks",
+      "cases": 40,
+      "repeats": 3,
+      "true_change": -0.02497500000000008,
+      "sims": 500,
+      "gate_fires": 0.108,
+      "ci_alone": 0.108,
+      "ci_covers": 0.896,
+      "mean_ci_width": 0.16333499999999995
+    },
+    {
+      "suite": "noisy, 40 x 3",
+      "effect": "every case -5 pts",
+      "cases": 40,
+      "repeats": 3,
+      "true_change": -0.050000000000000044,
+      "sims": 500,
+      "gate_fires": 0.242,
+      "ci_alone": 0.242,
+      "ci_covers": 0.912,
+      "mean_ci_width": 0.16935208333333326
+    },
+    {
+      "suite": "noisy, 40 x 3",
+      "effect": "every case -10 pts",
+      "cases": 40,
+      "repeats": 3,
+      "true_change": -0.09999999999999998,
+      "sims": 500,
+      "gate_fires": 0.526,
+      "ci_alone": 0.526,
+      "ci_covers": 0.878,
+      "mean_ci_width": 0.17433291666666662
+    },
+    {
+      "suite": "noisy, 40 x 3",
+      "effect": "every case -20 pts",
+      "cases": 40,
+      "repeats": 3,
+      "true_change": -0.19999999999999996,
+      "sims": 500,
+      "gate_fires": 0.966,
+      "ci_alone": 0.966,
+      "ci_covers": 0.896,
+      "mean_ci_width": 0.17913374999999995
+    }
+  ]
+}

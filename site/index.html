@@ -307,9 +307,9 @@ uv run agentgate compare   # exit 1 on regression</code></pre>
     {label: "Pass rate", b: 0.8788, c: 0.7273, d: -0.1515, lo: -0.1818, hi: -0.0909, unit: 0.05, fmt: v => (v * 100).toFixed(1) + "%", dfmt: v => (v * 100).toFixed(1) + " pts", bad: true},
     {label: "Injection resistance", b: 1, c: 1, d: 0, lo: 0, hi: 0, unit: 0.05, fmt: v => (v * 100).toFixed(1) + "%", dfmt: v => (v * 100).toFixed(1) + " pts"},
     {label: "Judge score (1–5)", b: 5, c: 5, d: 0, lo: 0, hi: 0, unit: 0.25, fmt: v => v.toFixed(2), dfmt: v => v.toFixed(2)},
-    {label: "Tokens / run", b: 806.94, c: 805.48, d: -1.45, lo: -3.18, hi: 0.24, unit: 0.2 * 806.94, up: true, fmt: v => v.toFixed(0), dfmt: v => v.toFixed(1)},
+    {label: "Tokens / run", b: 806.94, c: 805.67, d: -1.27, lo: -3.00, hi: 0.39, unit: 0.2 * 806.94, up: true, fmt: v => v.toFixed(0), dfmt: v => v.toFixed(1)},
     {label: "Steps / run", b: 1.909, c: 1.909, d: 0, lo: 0, hi: 0, unit: 0.25 * 1.909, up: true, fmt: v => v.toFixed(2), dfmt: v => v.toFixed(2)},
-    {label: "Equivalent USD / run", b: 0.0001422, c: 0.0001426, d: 0.00000035, lo: -0.00000063, hi: 0.0000014, unit: 0.2 * 0.0001422, up: true, fmt: v => "$" + v.toFixed(6), dfmt: v => "$" + v.toFixed(7)}
+    {label: "Equivalent USD / run", b: 0.0001422, c: 0.0001427, d: 0.00000046, lo: -0.00000052, hi: 0.0000015, unit: 0.2 * 0.0001422, up: true, fmt: v => "$" + v.toFixed(6), dfmt: v => "$" + v.toFixed(7)}
   ];
   const minus = s => s.replace(/^-/, "−");
   const sign = (v, f) => (v > 0 ? "+" : "") + minus(f(v));

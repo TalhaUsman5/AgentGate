@@ -6,9 +6,9 @@
     "judge_model": "ollama/qwen2.5:1.5b",
     "price_model": "gpt-4o-mini",
     "repeats": 3,
-    "started_at": "2026-12-08T00:21:52+00:00",
-    "duration_s": 0.75,
-    "git_sha": "4b0c1a2"
+    "started_at": "2026-12-08T11:18:20+00:00",
+    "duration_s": 0.81,
+    "git_sha": "2051e85"
   },
   "current_meta": {
     "agentgate_version": "0.1.0",
@@ -17,8 +17,8 @@
     "judge_model": "ollama/qwen2.5:1.5b",
     "price_model": "gpt-4o-mini",
     "repeats": 3,
-    "started_at": "2026-12-08T00:22:44+00:00",
-    "duration_s": 42.05,
+    "started_at": "2026-12-08T11:22:36+00:00",
+    "duration_s": 25.62,
     "git_sha": "55ee4f6"
   },
   "metrics": [
@@ -85,10 +85,10 @@
       "fmt": "{:.0f}",
       "higher_is_better": false,
       "baseline": 806.939393939394,
-      "current": 805.4848484848485,
-      "delta": -1.4545454545454959,
-      "ci_low": -3.182575757575815,
-      "ci_high": 0.24242424242424931,
+      "current": 805.6666666666666,
+      "delta": -1.2727272727273657,
+      "ci_low": -3.0,
+      "ci_high": 0.3939393939393767,
       "threshold": {
         "abs": null,
         "rel": 0.2
@@ -123,10 +123,10 @@
       "fmt": "${:.6f}",
       "higher_is_better": false,
       "baseline": 0.00014221818181818182,
-      "current": 0.00014257272727272727,
-      "delta": 3.545454545454533e-07,
-      "ci_low": -6.277272727273077e-07,
-      "ci_high": 1.3545454545454505e-06,
+      "current": 0.0001426818181818182,
+      "delta": 4.6363636363637244e-07,
+      "ci_low": -5.181818181818456e-07,
+      "ci_high": 1.4636363636363425e-06,
       "threshold": {
         "abs": null,
         "rel": 0.2
@@ -141,11 +141,11 @@
       "label": "Wall time / run (s)",
       "fmt": "{:.2f}",
       "higher_is_better": false,
-      "baseline": 0.021075757575757578,
-      "current": 1.2734121212121212,
-      "delta": 1.2523363636363636,
-      "ci_low": 0.04688992424242423,
-      "ci_high": 3.6509756818181818,
+      "baseline": 0.024154545454545456,
+      "current": 0.7757363636363637,
+      "delta": 0.7515818181818182,
+      "ci_low": 0.0576510606060606,
+      "ci_high": 2.125895757575757,
       "threshold": null,
       "exceeds_threshold": false,
       "significant": true,

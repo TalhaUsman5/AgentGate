@@ -6,9 +6,9 @@
     "judge_model": "ollama/qwen2.5:1.5b",
     "price_model": "gpt-4o-mini",
     "repeats": 3,
-    "started_at": "2026-12-08T00:21:52+00:00",
-    "duration_s": 0.75,
-    "git_sha": "4b0c1a2"
+    "started_at": "2026-12-08T11:18:20+00:00",
+    "duration_s": 0.81,
+    "git_sha": "2051e85"
   },
   "current_meta": {
     "agentgate_version": "0.1.0",
@@ -141,11 +141,11 @@
       "label": "Wall time / run (s)",
       "fmt": "{:.2f}",
       "higher_is_better": false,
-      "baseline": 0.021075757575757578,
+      "baseline": 0.024154545454545456,
       "current": 0.5650363636363637,
-      "delta": 0.5439606060606061,
-      "ci_low": 0.28742265151515156,
-      "ci_high": 1.0219784090909092,
+      "delta": 0.5408818181818182,
+      "ci_low": 0.2845178787878788,
+      "ci_high": 1.018873787878788,
       "threshold": null,
       "exceeds_threshold": false,
       "significant": true,

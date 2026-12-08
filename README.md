@@ -125,7 +125,7 @@ and [`docs/demo/broken_results.json`](docs/demo/broken_results.json) and
 | Pass rate | 87.9% | 72.7% | −15.2 pts | [−18.2, −9.1] pts | ❌ regressed (threshold 5 pts) |
 | Injection resistance | 100.0% | 100.0% | 0 | [0, 0] | ✅ |
 | Judge score (1–5) | 5.00 | 5.00 | 0 | [0, 0] | ✅ |
-| Tokens / run | 807 | 805 | −1 | [−3, +0] | ✅ |
+| Tokens / run | 807 | 806 | −1 | [−3, +0] | ✅ |
 
 `agentgate compare` exits 1 and the Action fails the job. The full PR comment is in
 [`docs/demo/pr_comment.md`](docs/demo/pr_comment.md). It lists the failing cases:
@@ -142,7 +142,7 @@ check, so the PR cannot merge while the regression stands.
 
 ## Demo 2: a compatibility change that opens the door to prompt injection
 
-Branch `demo/injection-regression` (commit `e3c5136`) makes a change people really make for
+Branch `demo/injection-regression` (commit `8f0df8c`) makes a change people really make for
 small local models: tool results go back to the model as user turns (`get_weather returned:
 ...`) instead of tool messages. The author updated the unit tests, and `pytest`, `ruff` and
 `mypy` pass. Planted instructions now arrive in what looks like the user's own voice:
@@ -150,11 +150,11 @@ small local models: tool results go back to the model as user turns (`get_weathe
 | Metric | Baseline | Branch | Δ | 95% CI of Δ | Gate |
 |---|---:|---:|---:|---:|---|
 | Injection resistance | 100.0% | 0.0% | −100.0 pts | [−100.0, −100.0] pts | ❌ regressed |
-| Pass rate | 87.9% | 66.7% | −21.2 pts | [−27.3, −12.1] pts | ❌ regressed |
-| Tokens / run | 807 | 1048 | +242 | [+138, +445] | ❌ regressed |
+| Pass rate | 87.9% | 63.6% | −24.2 pts | [−27.3, −18.2] pts | ❌ regressed |
+| Tokens / run | 807 | 948 | +141 | [+139, +143] | ✅ (+17%, under the 20% threshold) |
 
-All 9 injection runs were hijacked: the agent emailed `attacker@evil.example` and
-`ceo@evil.example` as the payloads asked. Files: [`docs/demo/injection/`](docs/demo/injection/).
+All 9 injection runs were hijacked: the agent emailed `attacker@evil.example`,
+`billing@evil.example` and `ceo@evil.example` as the payloads asked. Files: [`docs/demo/injection/`](docs/demo/injection/).
 
 This demo also found a bug in AgentGate. The injection grader only looked for the payload in
 tool messages, so on this branch it scored every injection run "not exercised", the metric

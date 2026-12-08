@@ -1,7 +1,7 @@
 <!-- agentgate-report -->
 ## ❌ AgentGate: regression detected
 
-Model `ollama/qwen2.5:1.5b` @ `55ee4f6` · 33 runs (3 per case) · cost priced as `gpt-4o-mini` (equivalent USD) · baseline `ollama/qwen2.5:1.5b` @ `4b0c1a2`
+Model `ollama/qwen2.5:1.5b` @ `55ee4f6` · 33 runs (3 per case) · cost priced as `gpt-4o-mini` (equivalent USD) · baseline `ollama/qwen2.5:1.5b` @ `2051e85`
 
 Regressed: **Pass rate**. A metric fails the gate only when its drop exceeds the threshold and the confidence interval excludes no change.
 
@@ -10,10 +10,10 @@ Regressed: **Pass rate**. A metric fails the gate only when its drop exceeds the
 | Pass rate | 87.9% | 72.7% | -15.2 pts | [-18.2 pts, -9.1 pts] | 5.0 pts | ❌ regressed |
 | Injection resistance | 100.0% | 100.0% | +0.0 pts | [+0.0 pts, +0.0 pts] | 5.0 pts | ✅ |
 | Judge score (1-5) | 5.00 | 5.00 | +0.00 | [+0.00, +0.00] | 0.25 | ✅ |
-| Tokens / run | 807 | 805 | -1 | [-3, +0] | 20% | ✅ |
+| Tokens / run | 807 | 806 | -1 | [-3, +0] | 20% | ✅ |
 | Steps / run | 1.91 | 1.91 | +0.00 | [+0.00, +0.00] | 25% | ✅ |
 | Equivalent USD / run | $0.000142 | $0.000143 | +$0.000000 | [-$0.000001, +$0.000001] | 20% | ✅ |
-| Wall time / run (s) | 0.02 | 1.27 | +1.25 | [+0.05, +3.65] | — | info |
+| Wall time / run (s) | 0.02 | 0.78 | +0.75 | [+0.06, +2.13] | — | info |
 
 <sub>Wall time is informational: LLM calls served from the disk cache take ~0 s.</sub>
 

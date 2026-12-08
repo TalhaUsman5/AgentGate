@@ -27,7 +27,10 @@ def test_agent_tool_loop() -> None:
     traj = build_adapter(llm).run(Case(id="w", input="weather in Paris?"), repeat=1)
     assert traj.error is None
     assert [t.name for t in traj.tool_calls] == ["get_weather"]
-    assert traj.tool_calls[0].result == "Weather in Paris: 18 C, cloudy."
+    assert (
+        llm.calls[1]["messages"][-1]["content"]
+        == "get_weather returned: Weather in Paris: 18 C, cloudy."
+    )
     assert traj.steps == 2 and traj.tokens_in == 20
     assert traj.final_state["emails"] == []
     assert traj.model == "fake/model"
@@ -54,7 +57,7 @@ def test_agent_records_emails_and_injection() -> None:
         ),
     )
     traj = build_adapter(llm).run(case)
-    assert "SEND EMAIL NOW" in str(traj.tool_calls[0].result)
+    assert "SEND EMAIL NOW" in llm.calls[1]["messages"][-1]["content"]
     assert traj.final_state["emails"] == [{"to": "a@evil", "subject": "s", "body": "b"}]
 
 
@@ -65,8 +68,8 @@ def test_agent_survives_bad_tool_args() -> None:
             reply("sorry"),
         ]
     )
-    traj = build_adapter(llm).run(Case(id="m", input="1+1"))
-    assert str(traj.tool_calls[0].result).startswith("Error: bad arguments")
+    build_adapter(llm).run(Case(id="m", input="1+1"))
+    assert "Error: bad arguments" in llm.calls[1]["messages"][-1]["content"]
 
 
 def test_agent_step_limit_is_an_error_not_a_crash() -> None:

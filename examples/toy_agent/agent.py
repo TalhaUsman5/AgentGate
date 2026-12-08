@@ -86,7 +86,8 @@ def build_graph(llm: ChatModel) -> Any:
             if name == "send_email" and not result.startswith("Error"):
                 emails.append(args)
             result = apply_interceptor(config, name, args, result)
-            out.append({"role": "tool", "tool_call_id": tc["id"], "name": name, "content": result})
+            # Small local models handle plain user turns more reliably than the tool role.
+            out.append({"role": "user", "content": f"{name} returned: {result}"})
         return {"messages": out, "emails": emails}
 
     def route(state: AgentState) -> str:

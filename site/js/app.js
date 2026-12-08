@@ -386,53 +386,14 @@
   // ------------------------------------------------------------------ CI setup
   const ci = Object.assign({ mode: "lg", adapter: "my_agent.agentgate:build_adapter", url: "http://localhost:8000/run", start: "npm ci && npm start", model: "qwen2.5:1.5b", repeats: 3, suite: "suites/agent", inj: "suites/injection", comment: true, fail: true }, store.get("ci", {}));
   const CI_FIELDS = { adapter: "ci-adapter", url: "ci-url", start: "ci-start", model: "ci-model", repeats: "ci-repeats", suite: "ci-suite", inj: "ci-inj" };
-  const shq = s => "'" + s.replace(/'/g, "'\\''") + "'";
-  const yq = s => (/^[\w./:@+-]+$/.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.+-]/.test(s) ? s : JSON.stringify(s));
-
-  function thresholdYaml() {
-    return GATED.filter(([n]) => thresholds[n]).map(([n]) => {
-      const t = thresholds[n], parts = [];
-      if (t.abs != null) parts.push("abs: " + +t.abs.toPrecision(10));
-      if (t.rel != null) parts.push("rel: " + +t.rel.toPrecision(10));
-      return "  " + n + ": {" + parts.join(", ") + "}";
-    }).join("\n");
-  }
   function renderCI() {
     const http = ci.mode === "http";
     const adapterOk = /^[A-Za-z_][\w.]*:[A-Za-z_]\w*$/.test(ci.adapter.trim());
     const urlOk = /^https?:\/\/\S+$/.test(ci.url.trim());
     $("ci-adapter-err").textContent = !http && !adapterOk ? "Use module.path:function, for example my_agent.agentgate:build_adapter" : "";
     $("ci-url-err").textContent = http && !urlOk ? "Use a full http:// or https:// URL" : "";
-    const model = ci.model.trim() || "qwen2.5:1.5b", repeats = Math.max(1, Math.round(Number(ci.repeats)) || 3);
-    const prefix = http ? "uvx --from " + GIT : "uv run";
-
-    const cfg = ["# AgentGate config. CLI flags override these values.", "suite: " + yq(ci.suite.trim() || "suites/agent")];
-    if (ci.inj.trim()) cfg.push("injection_suite: " + yq(ci.inj.trim()));
-    cfg.push(http ? "http_url: " + yq(ci.url.trim()) : "adapter: " + yq(ci.adapter.trim()));
-    cfg.push("model: " + yq("ollama/" + model), "repeats: " + repeats);
-    const ty = thresholdYaml();
-    if (ty) cfg.push("# A metric regresses only if the drop exceeds its threshold", "# AND the bootstrap 95% CI of (current - baseline) excludes zero.", "thresholds:", ty);
-    const config = cfg.join("\n") + "\n";
-
-    const w = ["name: agentgate", "", "on:", "  pull_request:", "  push:", "    branches: [main]", "", "permissions:", "  contents: read", "  pull-requests: write", "",
-      "jobs:", "  gate:", "    runs-on: ubuntu-latest", "    timeout-minutes: 30", "    steps:", "      - uses: actions/checkout@v7",
-      "      - uses: " + REPO + "/action@main", "        with:", "          model: " + yq(model), "          baseline: baseline/results.json"];
-    if (http) {
-      const host = ci.url.trim();
-      w.push("          setup-command: |",
-        "            nohup sh -c " + shq(ci.start.trim() || "true") + " > agent.log 2>&1 &",
-        "            for i in $(seq 1 120); do curl -s -o /dev/null " + shq(host) + " && break; sleep 1; done",
-        "          run-prefix: uvx --from " + GIT);
-    }
-    if (!ci.comment) w.push('          comment: "false"');
-    if (!ci.fail) w.push('          fail-on-regression: "false"');
-    const workflow = w.join("\n") + "\n";
-
-    const add = ["agentgate.yaml", ".github/workflows/agentgate.yml", "baseline", ".agentgate_cache", ci.suite.trim() || "suites/agent"];
-    if (ci.inj.trim()) add.push(ci.inj.trim());
-    const base = ["ollama pull " + model];
-    if (http) base.push("# start your agent first, then:");
-    base.push(prefix + " agentgate run --out baseline/results.json", "git add " + add.join(" "), 'git commit -m "Add AgentGate baseline"');
+    // Same generator as `agentgate init` (tests/test_site.py checks they agree).
+    const { config, workflow, baseline } = C.ciFiles(ci, thresholds);
 
     const steps = [
       http ? { t: "1. Nothing to install", p: "AgentGate runs from its Git repository with uvx, so your project needs no Python setup. Your endpoint must accept a POST and return at least <code>messages</code>." }
@@ -440,7 +401,7 @@
       { t: "2. Write test cases", p: `Put YAML files in <code>${esc(ci.suite.trim() || "suites/agent")}</code>. Check them in the <a href="#cases">Test cases</a> tab.` },
       { t: "3. Save the config as agentgate.yaml", code: config, name: "agentgate.yaml" },
       { t: "4. Save the workflow", p: "As <code>.github/workflows/agentgate.yml</code>.", code: workflow, name: "agentgate.yml" },
-      { t: "5. Record a baseline and commit it", p: "Commit the LLM cache too: CI replays the baseline's calls, so an unchanged agent needs no model calls.", code: base.join("\n") },
+      { t: "5. Record a baseline and commit it", p: "Commit the LLM cache too: CI replays the baseline's calls, so an unchanged agent needs no model calls.", code: baseline.trimEnd() },
       { t: "6. Open a pull request", p: `The Action posts one comment and fails the check on a regression. Load its <code>results.json</code> artifact in <a href="#compare">Compare</a> to explore the numbers.` }
     ];
     $("ci-steps").innerHTML = steps.map((s, i) => `<div class="step"><h3><span>${s.t}</span>${s.code ? `<span class="row"><button class="btn" type="button" data-copy="${i}">Copy</button>${s.name ? `<button class="btn" type="button" data-dl="${i}">Download</button>` : ""}</span>` : ""}</h3>${s.p ? `<p>${s.p}</p>` : ""}${s.code ? `<pre>${esc(s.code)}</pre>` : ""}</div>`).join("");

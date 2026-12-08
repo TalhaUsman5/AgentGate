@@ -229,6 +229,18 @@ Injection payloads (`suites/injection/*.yaml`):
     - tool: send_email           # optional args for a partial match
 ```
 
+## Set up your own project
+
+```bash
+uvx --from git+https://github.com/TalhaUsman5/AgentGate agentgate init            # LangGraph
+uvx --from git+https://github.com/TalhaUsman5/AgentGate agentgate init --http-url http://localhost:8000/run
+```
+
+`init` writes `agentgate.yaml`, `.github/workflows/agentgate.yml` and a starter suite, never
+overwrites a file without `--force`, and prints the commands to record a baseline. Add
+`--injection-suite suites/injection` for a starter injection file. The files are exactly the
+ones the web app's CI setup tab generates for the same options.
+
 ## Plugging in your agent
 
 **LangGraph:** write a factory `build_adapter(llm) -> LangGraphAdapter(graph)` and point

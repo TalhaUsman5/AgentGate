@@ -141,6 +141,71 @@ def run(
         typer.echo(f"cache: {cache.hits} hits, {cache.misses} misses")
 
 
+@app.command()
+def init(
+    http_url: Annotated[
+        str | None, typer.Option(help="Your agent's HTTP endpoint (omit for a LangGraph adapter)")
+    ] = None,
+    start_command: Annotated[
+        str, typer.Option(help="Starts the HTTP agent in CI (HTTP mode)")
+    ] = "npm ci && npm start",
+    adapter: Annotated[
+        str, typer.Option(help="module:factory building your agent (LangGraph mode)")
+    ] = "my_agent.agentgate:build_adapter",
+    model: Annotated[str, typer.Option(help="Ollama model, without the ollama/ prefix")] = (
+        "qwen2.5:1.5b"
+    ),
+    repeats: Annotated[int, typer.Option(min=1, help="Runs per case")] = 3,
+    suite: Annotated[str, typer.Option(help="Directory for your test cases")] = "suites/agent",
+    injection_suite: Annotated[
+        str, typer.Option(help="Directory for injection payloads ('' to skip)")
+    ] = "",
+    comment: Annotated[bool, typer.Option(help="Post a PR comment")] = True,
+    fail_on_regression: Annotated[bool, typer.Option(help="Fail the check on regression")] = True,
+    directory: Annotated[Path, typer.Option(help="Project root")] = Path("."),
+    force: Annotated[bool, typer.Option(help="Overwrite existing files")] = False,
+) -> None:
+    """Write agentgate.yaml, a CI workflow and starter suites into your project."""
+    import re
+
+    from agentgate.scaffold import GIT, InitOptions, baseline_commands, init_files
+
+    if http_url is not None and not re.match(r"^https?://\S+$", http_url):
+        raise typer.BadParameter("use a full http:// or https:// URL", param_hint="--http-url")
+    if http_url is None and not re.match(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$", adapter):
+        raise typer.BadParameter("use module.path:function", param_hint="--adapter")
+    opts = InitOptions(
+        mode="http" if http_url else "lg",
+        adapter=adapter,
+        url=http_url or "",
+        start=start_command,
+        model=model,
+        repeats=repeats,
+        suite=suite,
+        inj=injection_suite,
+        comment=comment,
+        fail=fail_on_regression,
+    )
+    skipped = []
+    for rel, content in init_files(opts).items():
+        path = directory / rel
+        if path.exists() and not force:
+            skipped.append(rel)
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8", newline="\n")
+        typer.echo(f"wrote {rel}")
+    for rel in skipped:
+        typer.echo(f"skipped {rel} (exists; --force overwrites)")
+    typer.echo("\nNext steps:")
+    if opts.mode == "lg":
+        typer.echo(f'  uv add "agentgate @ {GIT}"')
+        typer.echo(f"  write {adapter.split(':')[0].replace('.', '/')}.py with build_adapter(llm)")
+    typer.echo(f"  edit {opts.suite}/starter.yaml for your agent, then record a baseline:")
+    for line in baseline_commands(opts).splitlines():
+        typer.echo(f"  {line}")
+
+
 ResultsOpt = Annotated[Path, typer.Option(help="results.json of the run under test")]
 BaselineOpt = Annotated[Path, typer.Option(help="results.json to compare against")]
 

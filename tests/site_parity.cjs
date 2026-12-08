@@ -15,6 +15,8 @@ if (job.kind === "compare") {
 } else if (job.kind === "suite") {
   const res = core.checkSuite(yaml.load(job.text), job.suite_kind, job.schema);
   out = { valid: res.cases.map(c => c.id), invalid: res.errors.map(e => e.index), errors: res.errors };
+} else if (job.kind === "ci") {
+  out = job.items.map(([opts, thresholds]) => core.ciFiles(opts, thresholds));
 } else if (job.kind === "results") {
   out = core.checkResults(job.data, job.schema);
 }

@@ -48,7 +48,8 @@ src/agentgate/
   report/          Markdown PR comment, shields.io badge JSON, optional Prometheus /metrics (FastAPI)
   cost.py          tokens x LiteLLM price map, labelled "equivalent USD"
   tracing.py       OpenTelemetry / OpenInference -> Phoenix
-  cli.py           Typer: agentgate run | compare | report
+  scaffold.py      agentgate init: config, workflow, starter suites (same output as the app)
+  cli.py           Typer: agentgate run | compare | report | init | capture | serve
 suites/            YAML cases; suites/injection/*.yaml holds injection payloads
 examples/toy_agent LangGraph agent with 3 tools
 action/action.yml  composite GitHub Action

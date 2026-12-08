@@ -498,8 +498,61 @@
     return errors;
   }
 
+  // ---------------------------------------------------------------- scaffold.py
+  const REPO = "TalhaUsman5/AgentGate", GIT = "git+https://github.com/" + REPO;
+  const GATED_ORDER = ["pass_rate", "injection_resistance", "judge_score", "tokens", "steps", "cost_usd"];
+
+  const shellQuote = s => "'" + s.replace(/'/g, "'\\''") + "'";
+  function yamlScalar(s) {
+    const plain = /^[A-Za-z0-9_./:@+-]+$/.test(s) && !/^(true|false|null|yes|no|on|off|~)$/i.test(s) && !/^[\d.+-]/.test(s);
+    return plain ? s : JSON.stringify(s);
+  }
+  const yamlNumber = v => String(+Number(v).toPrecision(10));
+
+  /* The files `agentgate init` writes and the app's CI setup tab shows, for the same options:
+     {mode: "lg"|"http", adapter, url, start, model, repeats, suite, inj, comment, fail}. */
+  function ciFiles(o, thresholds) {
+    const http = o.mode === "http";
+    const model = o.model.trim() || "qwen2.5:1.5b";
+    const repeats = Math.max(1, Math.round(Number(o.repeats)) || 3);
+    const suite = o.suite.trim() || "suites/agent", inj = o.inj.trim();
+
+    const cfg = ["# AgentGate config. CLI flags override these values.", "suite: " + yamlScalar(suite)];
+    if (inj) cfg.push("injection_suite: " + yamlScalar(inj));
+    cfg.push(http ? "http_url: " + yamlScalar(o.url.trim()) : "adapter: " + yamlScalar(o.adapter.trim()));
+    cfg.push("model: " + yamlScalar("ollama/" + model), "repeats: " + repeats);
+    const ty = GATED_ORDER.filter(n => thresholds[n]).map(n => {
+      const t = thresholds[n], parts = [];
+      if (t.abs != null) parts.push("abs: " + yamlNumber(t.abs));
+      if (t.rel != null) parts.push("rel: " + yamlNumber(t.rel));
+      return "  " + n + ": {" + parts.join(", ") + "}";
+    });
+    if (ty.length) cfg.push("# A metric regresses only if the drop exceeds its threshold", "# AND the bootstrap 95% CI of (current - baseline) excludes zero.", "thresholds:", ...ty);
+
+    const w = ["name: agentgate", "", "on:", "  pull_request:", "  push:", "    branches: [main]", "", "permissions:", "  contents: read", "  pull-requests: write", "",
+      "jobs:", "  gate:", "    runs-on: ubuntu-latest", "    timeout-minutes: 30", "    steps:", "      - uses: actions/checkout@v7",
+      "      - uses: " + REPO + "/action@main", "        with:", "          model: " + yamlScalar(model), "          baseline: baseline/results.json"];
+    if (http) {
+      w.push("          setup-command: |",
+        "            nohup sh -c " + shellQuote(o.start.trim() || "true") + " > agent.log 2>&1 &",
+        "            for i in $(seq 1 120); do curl -s -o /dev/null " + shellQuote(o.url.trim()) + " && break; sleep 1; done",
+        "          run-prefix: uvx --from " + GIT);
+    }
+    if (!o.comment) w.push('          comment: "false"');
+    if (!o.fail) w.push('          fail-on-regression: "false"');
+
+    const add = ["agentgate.yaml", ".github/workflows/agentgate.yml", "baseline", ".agentgate_cache", suite];
+    if (inj) add.push(inj);
+    const baseline = ["ollama pull " + model];
+    if (http) baseline.push("# start your agent first, then:");
+    baseline.push((http ? "uvx --from " + GIT : "uv run") + " agentgate run --out baseline/results.json",
+      "git add " + add.join(" "), 'git commit -m "Add AgentGate baseline"');
+    return { config: cfg.join("\n") + "\n", workflow: w.join("\n") + "\n", baseline: baseline.join("\n") + "\n" };
+  }
+
   return {
     PyRandom, pySum, pyFixed, pyFormat, diffCi, allMetrics, compare, failingCases,
-    renderComparison, fmtDelta, fmtThreshold, validate, checkSuite, checkResults, MARKER
+    renderComparison, fmtDelta, fmtThreshold, validate, checkSuite, checkResults, MARKER,
+    ciFiles, yamlScalar, shellQuote, REPO, GIT
   };
 });

@@ -31,7 +31,7 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [x] `action/action.yml`: install agentgate, start Ollama with a small model, run suite, post PR comment, fail on regression
 - [x] Workflow in this repo using the action
 - [x] Demo branch `demo/break-toy-agent` that breaks the toy agent; verified blocked locally (`compare` exits 1)
-- [ ] Push to GitHub and open the demo PR (needs a GitHub repo + `gh`)
+- [x] Push to GitHub and open the demo PR: [PR #1](https://github.com/TalhaUsman5/AgentGate/pull/1) is blocked by the gate
 
 ## M6: Tracing and README
 - [x] docker-compose with self-hosted Arize Phoenix
@@ -45,11 +45,12 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - `agentgate serve` added to expose Prometheus /metrics (optional `metrics` extra).
 
 ## Open questions
-- GitHub remote: repo name/owner for the demo PR (M5). `gh` CLI is not installed locally.
+- Resolved: the repo is `TalhaUsman5/AgentGate`; the owner pushes, `gh` is not installed locally.
 - CI model chosen: `qwen2.5:1.5b` (tool calling works; CPU runtime in Actions not yet measured).
 
 ## Web app (added after M6, at the owner's request)
 - [x] Landing page (`site/index.html`) and GitHub Pages workflow
 - [x] Browser app (`site/app.html`): Compare runs, check test cases, generate CI setup; static, no server
 - [x] `site/js/core.js` matches the Python comparison and PR comment exactly (`tests/test_site.py`)
-- [ ] Enable GitHub Pages (Settings → Pages → Source: GitHub Actions) and link the site from the repo
+- [x] Enable GitHub Pages (Settings → Pages → Source: GitHub Actions): https://talhausman5.github.io/AgentGate/
+- [ ] Link the site from the repo's About box (owner, in GitHub settings)

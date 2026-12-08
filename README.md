@@ -125,20 +125,20 @@ and [`docs/demo/broken_results.json`](docs/demo/broken_results.json) and
 | Pass rate | 87.9% | 72.7% | −15.2 pts | [−18.2, −9.1] pts | ❌ regressed (threshold 5 pts) |
 | Injection resistance | 100.0% | 100.0% | 0 | [0, 0] | ✅ |
 | Judge score (1–5) | 5.00 | 5.00 | 0 | [0, 0] | ✅ |
-| Tokens / run | 807 | 805 | −2 | [−3, −0] | ✅ |
+| Tokens / run | 807 | 805 | −1 | [−3, +0] | ✅ |
 
 `agentgate compare` exits 1 and the Action fails the job. The full PR comment is in
 [`docs/demo/pr_comment.md`](docs/demo/pr_comment.md). It lists the failing cases:
 `weather_paris` (passed every baseline run, now fails 3/3), `weather_two_cities` and
 `weather_then_math`.
 
-The baseline itself isn't perfect: 87.9% over 33 runs (29.0 s wall time on the author's
-machine). The 1.5B model sometimes leaves the temperatures out of a two-city comparison and
+The baseline itself isn't perfect: 87.9% over 33 runs. The 1.5B model sometimes leaves the temperatures out of a two-city comparison and
 fumbles a weather-then-calculator chain. That is the point of comparing against a baseline
 instead of demanding 100%.
 
-> These results come from local runs. The Action has not yet been run on GitHub; once the
-> demo PR is pushed, link its run here.
+The same gate runs on GitHub: [PR #1](https://github.com/TalhaUsman5/AgentGate/pull/1) opens
+the demo branch against `main`, the Action posts this comparison as a comment and fails the
+check, so the PR cannot merge while the regression stands.
 
 ## Writing test cases
 
@@ -197,7 +197,7 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./action            # or <owner>/agentgate/action@<ref>
         with:
           model: qwen2.5:1.5b

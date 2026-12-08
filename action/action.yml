@@ -46,7 +46,7 @@ runs:
   using: composite
   steps:
     - name: Set up uv
-      uses: astral-sh/setup-uv@v6
+      uses: astral-sh/setup-uv@v7
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -55,7 +55,7 @@ runs:
       run: ${{ inputs.setup-command }}
 
     - name: Restore LLM cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: .agentgate_cache
         key: agentgate-llm-${{ inputs.model }}-${{ github.run_id }}
@@ -115,7 +115,7 @@ runs:
 
     - name: Upload results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: agentgate-results
         path: |

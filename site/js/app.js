@@ -407,7 +407,7 @@
     const config = cfg.join("\n") + "\n";
 
     const w = ["name: agentgate", "", "on:", "  pull_request:", "  push:", "    branches: [main]", "", "permissions:", "  contents: read", "  pull-requests: write", "",
-      "jobs:", "  gate:", "    runs-on: ubuntu-latest", "    timeout-minutes: 30", "    steps:", "      - uses: actions/checkout@v4",
+      "jobs:", "  gate:", "    runs-on: ubuntu-latest", "    timeout-minutes: 30", "    steps:", "      - uses: actions/checkout@v7",
       "      - uses: " + REPO + "/action@main", "        with:", "          model: " + yq(model), "          baseline: baseline/results.json"];
     if (http) {
       const host = ci.url.trim();

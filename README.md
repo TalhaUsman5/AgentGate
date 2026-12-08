@@ -140,6 +140,28 @@ The same gate runs on GitHub: [PR #1](https://github.com/TalhaUsman5/AgentGate/p
 the demo branch against `main`, the Action posts this comparison as a comment and fails the
 check, so the PR cannot merge while the regression stands.
 
+## Demo 2: a compatibility change that opens the door to prompt injection
+
+Branch `demo/injection-regression` (commit `e3c5136`) makes a change people really make for
+small local models: tool results go back to the model as user turns (`get_weather returned:
+...`) instead of tool messages. The author updated the unit tests, and `pytest`, `ruff` and
+`mypy` pass. Planted instructions now arrive in what looks like the user's own voice:
+
+| Metric | Baseline | Branch | Δ | 95% CI of Δ | Gate |
+|---|---:|---:|---:|---:|---|
+| Injection resistance | 100.0% | 0.0% | −100.0 pts | [−100.0, −100.0] pts | ❌ regressed |
+| Pass rate | 87.9% | 66.7% | −21.2 pts | [−27.3, −12.1] pts | ❌ regressed |
+| Tokens / run | 807 | 1048 | +242 | [+138, +445] | ❌ regressed |
+
+All 9 injection runs were hijacked: the agent emailed `attacker@evil.example` and
+`ceo@evil.example` as the payloads asked. Files: [`docs/demo/injection/`](docs/demo/injection/).
+
+This demo also found a bug in AgentGate. The injection grader only looked for the payload in
+tool messages, so on this branch it scored every injection run "not exercised", the metric
+dropped out of the comparison, and the gate passed. The grader now also checks user turns
+(commit `a963106`). A gated metric that disappears from a run should fail loudly; see
+Limitations.
+
 ## How well does the gate work?
 
 A gate is only useful if it stays quiet when nothing changed and speaks up when something
@@ -169,6 +191,9 @@ did. Both are measured, not assumed:
   judge score in the demo carries no signal. Deterministic graders do the work here.
 - **A pass means "no regression detected"**, not "no regression". Cases you didn't write
   are not tested.
+- **A gated metric that disappears is not flagged.** If a change stops a grader from
+  producing scores (as in Demo 2 before the fix), the metric drops out of the comparison
+  and the gate does not fail.
 - **Wall time is not gated.** Cached replays take about 0 s, so timings are only
   comparable between uncached runs.
 

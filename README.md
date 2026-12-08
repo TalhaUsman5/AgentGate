@@ -241,6 +241,28 @@ overwrites a file without `--force`, and prints the commands to record a baselin
 `--injection-suite suites/injection` for a starter injection file. The files are exactly the
 ones the web app's CI setup tab generates for the same options.
 
+## Turn a conversation that went wrong into a test
+
+```bash
+uv run agentgate capture bad_chat.json --id refund_without_asking \
+  --note "Refunded an order the user only asked about" \
+  --forbid refund_order --must-contain shipped
+```
+
+`capture` reads a logged conversation (a list of chat messages in OpenAI format, or
+AgentGate's trajectory format) and writes `suites/captured/<id>.yaml`. The recording shows
+what the agent did, not what it should have done, so the file is a draft:
+
+- What happened is written as comments: each tool call with its result, the final answer,
+  and any later user turns (cases are single-turn, so those are not replayed).
+- `expected_tools` is seeded with the calls the agent made, minus `--forbid` tools, for you
+  to correct. `--forbid`, `--must-contain` and `--must-not-contain` add the checks you
+  already know you want.
+- Emails, phone numbers, card-like numbers, IP addresses and API keys are replaced by
+  consistent placeholders (`<EMAIL_1>` everywhere the same address appeared). Pass
+  `--keep-pii` to turn this off. Still read the file before committing it.
+- The case is tagged `needs-review`, and `agentgate run` warns until you remove the tag.
+
 ## Plugging in your agent
 
 **LangGraph:** write a factory `build_adapter(llm) -> LangGraphAdapter(graph)` and point

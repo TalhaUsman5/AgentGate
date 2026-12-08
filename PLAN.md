@@ -54,3 +54,14 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [x] `site/js/core.js` matches the Python comparison and PR comment exactly (`tests/test_site.py`)
 - [x] Enable GitHub Pages (Settings → Pages → Source: GitHub Actions): https://talhausman5.github.io/AgentGate/
 - [ ] Link the site from the repo's About box (owner, in GitHub settings)
+
+## Hardening and tooling (added after the web app, at the owner's request)
+- [x] Gate calibration: simulation (`scripts/calibrate_gate.py`) and a real A/A rerun (`docs/calibration/`)
+- [x] Judge check against known-answer probes (`scripts/check_judge.py`, `docs/judge/`)
+- [x] Demo 2: injection regression on `demo/injection-regression`; fixed the injection grader it exposed
+- [x] A gated metric that stops being measured fails the gate (Python and `site/js/core.js`)
+- [x] Judge prompt fences the transcript as untrusted input
+- [x] `agentgate init` (same generator as the app's CI setup tab)
+- [x] `agentgate capture`: logged conversation -> draft case, PII redacted, tagged needs-review
+- [ ] Human scores in `docs/judge/labels.csv` (owner)
+- [ ] Decide on a larger judge model for CI (time a 7B run on GitHub's runners first)

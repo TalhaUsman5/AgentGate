@@ -49,6 +49,7 @@ src/agentgate/
   cost.py          tokens x LiteLLM price map, labelled "equivalent USD"
   tracing.py       OpenTelemetry / OpenInference -> Phoenix
   scaffold.py      agentgate init: config, workflow, starter suites (same output as the app)
+  capture.py       agentgate capture: logged conversation -> draft case (redacts PII)
   cli.py           Typer: agentgate run | compare | report | init | capture | serve
 suites/            YAML cases; suites/injection/*.yaml holds injection payloads
 examples/toy_agent LangGraph agent with 3 tools

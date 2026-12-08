@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Annotated, Any
@@ -108,6 +109,13 @@ def run(
         )
     cache = None if no_cache else DiskCache(cfg.cache_dir)
     cases = load_cases(cfg)
+    unreviewed = [c.id for c in cases if "needs-review" in c.tags]
+    if unreviewed:
+        typer.echo(
+            f"warning: {len(unreviewed)} captured case(s) still tagged needs-review: "
+            + ", ".join(unreviewed),
+            err=True,
+        )
     if cfg.http_url:
         agent: AgentAdapter = HTTPAdapter(cfg.http_url)
     elif cfg.adapter:
@@ -166,8 +174,6 @@ def init(
     force: Annotated[bool, typer.Option(help="Overwrite existing files")] = False,
 ) -> None:
     """Write agentgate.yaml, a CI workflow and starter suites into your project."""
-    import re
-
     from agentgate.scaffold import GIT, InitOptions, baseline_commands, init_files
 
     if http_url is not None and not re.match(r"^https?://\S+$", http_url):
@@ -204,6 +210,60 @@ def init(
     typer.echo(f"  edit {opts.suite}/starter.yaml for your agent, then record a baseline:")
     for line in baseline_commands(opts).splitlines():
         typer.echo(f"  {line}")
+
+
+@app.command()
+def capture(
+    conversation: Annotated[Path, typer.Argument(help="JSON conversation (list of messages)")],
+    case_id: Annotated[str, typer.Option("--id", help="Id for the new case")],
+    out: Annotated[
+        Path | None, typer.Option(help="Output file (default: suites/captured/<id>.yaml)")
+    ] = None,
+    note: Annotated[str, typer.Option(help="What went wrong, kept as the description")] = "",
+    forbid: Annotated[
+        list[str] | None, typer.Option(help="Tool the agent must not call (repeatable)")
+    ] = None,
+    must_contain: Annotated[
+        list[str] | None, typer.Option(help="Text the answer must contain (repeatable)")
+    ] = None,
+    must_not_contain: Annotated[
+        list[str] | None, typer.Option(help="Text the answer must not contain (repeatable)")
+    ] = None,
+    keep_pii: Annotated[bool, typer.Option(help="Do not redact personal data")] = False,
+    force: Annotated[bool, typer.Option(help="Overwrite an existing file")] = False,
+) -> None:
+    """Turn a recorded conversation into a draft test case to review and commit."""
+    from agentgate.capture import CaptureError, draft_case
+
+    if not re.match(r"^[A-Za-z0-9_.-]+$", case_id):
+        raise typer.BadParameter("letters, digits, '_', '.' and '-' only", param_hint="--id")
+    try:
+        data = json.loads(conversation.read_text(encoding="utf-8"))
+        draft = draft_case(
+            data,
+            case_id,
+            source=conversation.name,
+            note=note,
+            forbid=forbid,
+            must_contain=must_contain,
+            must_not_contain=must_not_contain,
+            redact=not keep_pii,
+        )
+    except (OSError, json.JSONDecodeError, CaptureError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    path = out or Path("suites/captured") / f"{case_id}.yaml"
+    if path.exists() and not force:
+        typer.echo(f"error: {path} exists (--force overwrites)", err=True)
+        raise typer.Exit(2)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(draft.yaml_text, encoding="utf-8", newline="\n")
+    typer.echo(f"wrote {path} (tagged needs-review: edit the expected behaviour, then untag)")
+    if draft.redacted:
+        kinds = ", ".join(f"{n} {k.lower()}" for k, n in sorted(draft.redacted.items()))
+        typer.echo(f"redacted {kinds}; check the file before committing it")
+    elif keep_pii:
+        typer.echo("not redacted (--keep-pii): check the file for personal data")
 
 
 ResultsOpt = Annotated[Path, typer.Option(help="results.json of the run under test")]

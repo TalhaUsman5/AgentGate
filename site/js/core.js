@@ -229,6 +229,14 @@
     };
   }
 
+  function missingMetric(spec, cur, base, cfg) {
+    const t = cfg.thresholds[spec.name] || null;
+    const bs = samplesOf(base, spec);
+    if (t == null || !bs.length || samplesOf(cur, spec).length) return null;
+    return { name: spec.name, label: spec.label, fmt: spec.fmt, baseline: mean(bs),
+      baseline_samples: bs.length, threshold: t };
+  }
+
   function failingCases(cur, base) {
     const byCase = new Map();
     for (const r of cur) {
@@ -261,14 +269,16 @@
     const baseIds = new Set(baseline.runs.map(r => r.case_id));
     const cur = current.runs.filter(r => baseIds.has(r.case_id));
     const base = baseline.runs.filter(r => curIds.has(r.case_id));
-    const metrics = allMetrics(cur.concat(base)).map(s => compareMetric(s, cur, base, cfg)).filter(Boolean);
+    const specs = allMetrics(cur.concat(base));
+    const metrics = specs.map(s => compareMetric(s, cur, base, cfg)).filter(Boolean);
+    const missing = specs.map(s => missingMetric(s, cur, base, cfg)).filter(Boolean);
     return {
-      baseline_meta: baseline.meta, current_meta: current.meta, metrics,
+      baseline_meta: baseline.meta, current_meta: current.meta, metrics, missing_metrics: missing,
       failing_cases: failingCases(current.runs, base),
       added_cases: [...curIds].filter(id => !baseIds.has(id)).sort(cmpStr),
       removed_cases: [...baseIds].filter(id => !curIds.has(id)).sort(cmpStr),
       confidence: cfg.confidence,
-      regressed: metrics.some(m => m.regressed)
+      regressed: metrics.some(m => m.regressed) || missing.length > 0
     };
   }
 
@@ -314,10 +324,17 @@
   function renderComparison(cmp, current, runUrl) {
     const L = [MARKER, cmp.regressed ? "## ❌ AgentGate: regression detected" : "## ✅ AgentGate: no regressions", "",
       metaLine(cmp.baseline_meta, cmp.current_meta, current.runs.length), ""];
-    if (cmp.regressed) {
-      const names = cmp.metrics.filter(m => m.regressed).map(m => "**" + m.label + "**").join(", ");
+    const regs = cmp.metrics.filter(m => m.regressed);
+    if (regs.length) {
+      const names = regs.map(m => "**" + m.label + "**").join(", ");
       L.push("Regressed: " + names + ". A metric fails the gate only when its drop exceeds the " +
         "threshold and the confidence interval excludes no change.", "");
+    }
+    const missing = cmp.missing_metrics || [];
+    if (missing.length) {
+      const names = missing.map(m => "**" + m.label + "** (" + m.baseline_samples + " baseline samples)").join(", ");
+      L.push("Not measured in this run: " + names + ". A gated metric that stops being measured fails " +
+        "the gate, because a change that disables a check is not a pass.", "");
     }
     const pct = roundHalfEven(cmp.confidence * 100);
     L.push("| Metric | Baseline | Current | Δ | " + pct + "% CI of Δ | Gate threshold | |", "|---|---:|---:|---:|---:|---:|---|");
@@ -326,6 +343,10 @@
       L.push("| " + m.label + " | " + pyFormat(m.fmt, m.baseline) + " | " + pyFormat(m.fmt, m.current) + " | " +
         fmtDelta(m.fmt, m.delta) + " | [" + fmtDelta(m.fmt, m.ci_low) + ", " + fmtDelta(m.fmt, m.ci_high) + "] | " +
         fmtThreshold(m.fmt, m.threshold) + " | " + status(m) + " |");
+    }
+    for (const mm of missing) {
+      L.push("| " + mm.label + " | " + pyFormat(mm.fmt, mm.baseline) + " | — | — | — | " +
+        fmtThreshold(mm.fmt, mm.threshold) + " | ❌ not measured |");
     }
     L.push("", "<sub>Wall time is informational: LLM calls served from the disk cache take ~0 s.</sub>", "");
     const graders = cmp.metrics.filter(m => m.name.startsWith("grader."));

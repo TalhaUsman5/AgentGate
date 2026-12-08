@@ -200,6 +200,7 @@
     const graders = cmp.metrics.filter(m => m.name.startsWith("grader."));
     const pr = cmp.metrics.find(m => m.name === "pass_rate");
     const regs = cmp.metrics.filter(m => m.regressed), imps = cmp.metrics.filter(m => m.improved);
+    const missing = cmp.missing_metrics || [];
     const f = (m, v) => C.pyFormat(m.fmt, v), dl = (m, v) => C.fmtDelta(m.fmt, v).replace(/^-/, "−");
 
     let dom = [-2, 1];
@@ -212,7 +213,10 @@
 
     const verdict = `<div class="verdict ${cmp.regressed ? "no" : "yes"}">
       <div><div class="big">${cmp.regressed ? "Regression detected" : "No regressions"}</div>
-      <p>${cmp.regressed ? "Regressed: <b>" + regs.map(m => esc(m.label)).join(", ") + "</b>. Each drop passes its threshold and the " + pct + "% CI excludes no change, so the check fails."
+      <p>${cmp.regressed ? [
+          regs.length ? "Regressed: <b>" + regs.map(m => esc(m.label)).join(", ") + "</b>. Each drop passes its threshold and the " + pct + "% CI excludes no change." : "",
+          missing.length ? "Not measured in the new run: <b>" + missing.map(m => esc(m.label)).join(", ") + "</b>. A gated metric that stops being measured fails the gate." : ""
+        ].filter(Boolean).join(" ") + " The check fails."
         : imps.length ? "Improved: <b>" + imps.map(m => esc(m.label)).join(", ") + "</b>. Nothing got significantly worse, so the check passes."
         : "No gated metric dropped past its threshold with a CI that excludes no change, so the check passes."}</p></div>
       ${pr ? `<div class="figs">
@@ -226,7 +230,11 @@
       <td class="num ${m.regressed ? "bad" : m.improved ? "good" : ""}" data-l="Δ">${dl(m, m.delta)}</td>
       <td class="num" data-l="${pct}% CI">[${dl(m, m.ci_low)}, ${dl(m, m.ci_high)}]</td>
       <td data-l="vs threshold">${strip(m, dom)}</td>
-      <td class="num" data-l="Threshold">${esc(C.fmtThreshold(m.fmt, m.threshold))}</td><td data-l="Gate">${statusPill(m)}</td></tr>`).join("");
+      <td class="num" data-l="Threshold">${esc(C.fmtThreshold(m.fmt, m.threshold))}</td><td data-l="Gate">${statusPill(m)}</td></tr>`).join("") +
+      missing.map(m => `<tr>
+      <td data-l="">${esc(m.label)}</td><td class="num" data-l="Baseline">${f(m, m.baseline)}</td><td class="num bad" data-l="New run">not measured</td>
+      <td class="num" data-l="Δ">—</td><td class="num" data-l="${pct}% CI">—</td><td data-l="vs threshold"><span class="note">no samples in the new run</span></td>
+      <td class="num" data-l="Threshold">${esc(C.fmtThreshold(m.fmt, m.threshold))}</td><td data-l="Gate"><span class="pill r">Not measured</span></td></tr>`).join("");
     const metricsTable = `<section class="block"><h2>Metrics</h2><div class="scroll"><table class="stack">
       <thead><tr><th>Metric</th><th>Baseline</th><th>New run</th><th>Δ</th><th>${pct}% CI of Δ</th><th class="l">Against the threshold</th><th>Threshold</th><th>Gate</th></tr></thead>
       <tbody>${rows}</tbody></table></div>

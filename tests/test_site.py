@@ -84,6 +84,9 @@ def _assert_same(results_cur: RunResults, results_base: RunResults, cfg: Config)
             assert jm[field] == getattr(pm, field), (pm.name, field)
     py_failing = [f.model_dump(mode="json") for f in py.failing_cases]
     assert js_cmp["failing_cases"] == py_failing
+    py_missing = [m.model_dump(mode="json") for m in py.missing_metrics]
+    assert js_cmp["missing_metrics"] == py_missing
+    assert js_cmp["regressed"] == py.regressed
     assert js_cmp["added_cases"] == py.added_cases
     assert js_cmp["removed_cases"] == py.removed_cases
     assert js["markdown"] == render_comparison(py, results_cur, run_url=run_url)
@@ -160,6 +163,23 @@ def test_core_matches_python_on_edge_cases(seed: int) -> None:
     cfg = Config(thresholds=thresholds, confidence=0.9, bootstrap_samples=500, seed=seed)
     _assert_same(cur, base, cfg)
     _assert_same(base, cur, cfg)
+
+
+@needs_node
+def test_core_matches_python_when_a_gated_metric_is_not_measured() -> None:
+    base = _synthetic(1, {"a": 3, "judge_b": 4, "inj_c": 5, "d": 1}, "abc1234")
+    cur = _synthetic(2, {"a": 3, "judge_b": 2, "inj_c": 5, "d": 1}, None)
+    runs = []
+    for r in cur.runs:  # the injection payload never reaches the agent in this run
+        grades = [
+            g.model_copy(update={"score": None}) if g.grader == "injection" else g for g in r.grades
+        ]
+        runs.append(r.model_copy(update={"grades": grades}))
+    cur = RunResults(meta=cur.meta, runs=runs)
+    assert [m.name for m in compare(cur, base, Config()).missing_metrics] == [
+        "injection_resistance"
+    ]
+    _assert_same(cur, base, Config())
 
 
 @needs_node

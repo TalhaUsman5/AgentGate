@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentgate.compare.comparator import Comparison, FailingCase, MetricComparison
+from agentgate.compare.comparator import Comparison, FailingCase, MetricComparison, MissingMetric
 from agentgate.config import Threshold
 from agentgate.metrics import all_metrics
 from agentgate.models import RunMeta, RunResults
@@ -64,7 +64,20 @@ def metrics_table(cmp: Comparison) -> list[str]:
             f"{fmt_delta(m.fmt, m.delta)} | {ci} | {fmt_threshold(m.fmt, m.threshold)} | "
             f"{_status(m)} |"
         )
+    for mm in cmp.missing_metrics:
+        lines.append(
+            f"| {mm.label} | {fmt_value(mm.fmt, mm.baseline)} | — | — | — | "
+            f"{fmt_threshold(mm.fmt, mm.threshold)} | ❌ not measured |"
+        )
     return lines
+
+
+def _missing_note(missing: list[MissingMetric]) -> str:
+    names = ", ".join(f"**{m.label}** ({m.baseline_samples} baseline samples)" for m in missing)
+    return (
+        f"Not measured in this run: {names}. A gated metric that stops being measured fails "
+        "the gate, because a change that disables a check is not a pass."
+    )
 
 
 def grader_table(cmp: Comparison) -> list[str]:
@@ -132,13 +145,15 @@ def render_comparison(cmp: Comparison, current: RunResults, run_url: str | None 
         _meta_line(cmp.baseline_meta, cmp.current_meta, len(current.runs)),
         "",
     ]
-    if cmp.regressed:
+    if cmp.regressions:
         names = ", ".join(f"**{m.label}**" for m in cmp.regressions)
         lines += [
             f"Regressed: {names}. A metric fails the gate only when its drop exceeds the "
             "threshold and the confidence interval excludes no change.",
             "",
         ]
+    if cmp.missing_metrics:
+        lines += [_missing_note(cmp.missing_metrics), ""]
     lines += [
         *metrics_table(cmp),
         "",

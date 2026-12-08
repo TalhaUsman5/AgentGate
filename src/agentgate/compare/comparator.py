@@ -5,6 +5,10 @@ A gated metric regresses only if BOTH hold:
 2. the bootstrap CI of (current - baseline) excludes zero, i.e. excludes the baseline value.
 Metrics without a threshold are reported but never fail the gate. Only cases present in
 both runs are compared, so adding or removing cases does not move the metrics.
+
+A gated metric the baseline measured but the current run did not (for example, injection
+resistance when no payload reached the agent) also fails the gate: a change that stops a
+check from running must not pass as "no regression".
 """
 
 from __future__ import annotations
@@ -47,10 +51,22 @@ class FailingCase(BaseModel):
     """Passed every baseline repeat but fails now."""
 
 
+class MissingMetric(BaseModel):
+    """A gated metric with baseline samples but none in the current run."""
+
+    name: str
+    label: str
+    fmt: str
+    baseline: float
+    baseline_samples: int
+    threshold: Threshold | None = None
+
+
 class Comparison(BaseModel):
     baseline_meta: RunMeta
     current_meta: RunMeta
     metrics: list[MetricComparison]
+    missing_metrics: list[MissingMetric] = Field(default_factory=list)
     failing_cases: list[FailingCase] = Field(default_factory=list)
     added_cases: list[str] = Field(default_factory=list)
     removed_cases: list[str] = Field(default_factory=list)
@@ -58,7 +74,7 @@ class Comparison(BaseModel):
 
     @property
     def regressed(self) -> bool:
-        return any(m.regressed for m in self.metrics)
+        return any(m.regressed for m in self.metrics) or bool(self.missing_metrics)
 
     @property
     def regressions(self) -> list[MetricComparison]:
@@ -108,6 +124,23 @@ def compare_metric(
     )
 
 
+def missing_metric(
+    spec: MetricSpec, cur: list[CaseRun], base: list[CaseRun], cfg: Config
+) -> MissingMetric | None:
+    threshold = cfg.thresholds.get(spec.name)
+    bs = _samples(base, spec)
+    if threshold is None or not bs or _samples(cur, spec):
+        return None
+    return MissingMetric(
+        name=spec.name,
+        label=spec.label,
+        fmt=spec.fmt,
+        baseline=mean(bs),
+        baseline_samples=len(bs),
+        threshold=threshold,
+    )
+
+
 def failing_cases(cur: list[CaseRun], base: list[CaseRun]) -> list[FailingCase]:
     by_case: dict[str, list[CaseRun]] = defaultdict(list)
     for r in cur:
@@ -144,11 +177,14 @@ def compare(current: RunResults, baseline: RunResults, cfg: Config | None = None
     common = cur_ids & base_ids
     cur = [r for r in current.runs if r.case_id in common]
     base = [r for r in baseline.runs if r.case_id in common]
-    metrics = [m for spec in all_metrics(cur + base) if (m := compare_metric(spec, cur, base, cfg))]
+    specs = all_metrics(cur + base)
+    metrics = [m for spec in specs if (m := compare_metric(spec, cur, base, cfg))]
+    missing = [mm for spec in specs if (mm := missing_metric(spec, cur, base, cfg))]
     return Comparison(
         baseline_meta=baseline.meta,
         current_meta=current.meta,
         metrics=metrics,
+        missing_metrics=missing,
         failing_cases=failing_cases(current.runs, base),
         added_cases=sorted(cur_ids - base_ids),
         removed_cases=sorted(base_ids - cur_ids),

@@ -171,12 +171,18 @@ def compare(
             f"{fmt_value(m.fmt, m.current):>12}  ({fmt_delta(m.fmt, m.delta)}, CI "
             f"[{fmt_delta(m.fmt, m.ci_low)}, {fmt_delta(m.fmt, m.ci_high)}])  {flag}"
         )
+    for mm in cmp.missing_metrics:
+        typer.echo(
+            f"  {mm.name:<28} {fmt_value(mm.fmt, mm.baseline):>12} -> "
+            f"{'(none)':>12}  no samples in this run  NOT MEASURED"
+        )
     if out:
         data = cmp.model_dump(mode="json")
         data["regressed"] = cmp.regressed
         out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     if cmp.regressed:
-        typer.echo("REGRESSION: " + ", ".join(m.name for m in cmp.regressions))
+        names = [m.name for m in cmp.regressions] + [m.name for m in cmp.missing_metrics]
+        typer.echo("REGRESSION: " + ", ".join(names))
         raise typer.Exit(1)
     typer.echo("No regressions.")
 

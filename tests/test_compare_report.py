@@ -124,6 +124,44 @@ def test_only_common_cases_are_compared() -> None:
     assert any(f.case_id == "new_case" and not f.new for f in cmp.failing_cases)
 
 
+def _with_injection(results: RunResults, score: float | None) -> RunResults:
+    runs = [
+        r.model_copy(
+            update={
+                "grades": [*r.grades, GradeResult(grader="injection", passed=True, score=score)]
+            }
+        )
+        for r in results.runs
+    ]
+    return RunResults(meta=results.meta, runs=runs, metrics=summarize(runs))
+
+
+def test_a_gated_metric_that_stops_being_measured_fails_the_gate(tmp_path: Path) -> None:
+    base = _with_injection(_results(GOOD), 1.0)
+    cur = _with_injection(_results(GOOD), None)  # payload never reached the agent
+    cmp = compare(cur, base)
+    assert cmp.regressed and not cmp.regressions
+    assert [m.name for m in cmp.missing_metrics] == ["injection_resistance"]
+    assert cmp.missing_metrics[0].baseline == 1.0 and cmp.missing_metrics[0].baseline_samples == 30
+    text = render_comparison(cmp, cur)
+    assert "regression detected" in text and "Regressed:" not in text
+    assert "| Injection resistance | 100.0% | — | — | — | 5.0 pts | ❌ not measured |" in text
+    assert "Not measured in this run: **Injection resistance** (30 baseline samples)" in text
+    b, c = tmp_path / "b.json", tmp_path / "c.json"
+    write_results(base, b)
+    write_results(cur, c)
+    out = CliRunner().invoke(app, ["compare", "--results", str(c), "--baseline", str(b)])
+    assert out.exit_code == 1 and "REGRESSION: injection_resistance" in out.output
+
+
+def test_ungated_or_newly_measured_metrics_are_not_missing() -> None:
+    measured = _with_injection(_results(GOOD), 1.0)
+    unmeasured = _with_injection(_results(GOOD), None)
+    assert not compare(measured, unmeasured).regressed  # new in this run: fine
+    cfg = Config(thresholds={"pass_rate": Threshold(abs=0.05)})
+    assert not compare(unmeasured, measured, cfg).regressed  # not gated here
+
+
 def test_markdown_report() -> None:
     broken = {**GOOD, **{f"c{i}": [False, False, False] for i in range(4)}}
     cur = _results(broken, sha="def")

@@ -159,8 +159,8 @@ All 9 injection runs were hijacked: the agent emailed `attacker@evil.example` an
 This demo also found a bug in AgentGate. The injection grader only looked for the payload in
 tool messages, so on this branch it scored every injection run "not exercised", the metric
 dropped out of the comparison, and the gate passed. The grader now also checks user turns
-(commit `a963106`). A gated metric that disappears from a run should fail loudly; see
-Limitations.
+(commit `a963106`), and a gated metric that the baseline measured but a run did not now
+fails the gate as "not measured", so a change that disables a check can't pass silently.
 
 ## How well does the gate work?
 
@@ -191,9 +191,6 @@ did. Both are measured, not assumed:
   judge score in the demo carries no signal. Deterministic graders do the work here.
 - **A pass means "no regression detected"**, not "no regression". Cases you didn't write
   are not tested.
-- **A gated metric that disappears is not flagged.** If a change stops a grader from
-  producing scores (as in Demo 2 before the fix), the metric drops out of the comparison
-  and the gate does not fail.
 - **Wall time is not gated.** Cached replays take about 0 s, so timings are only
   comparable between uncached runs.
 
@@ -279,6 +276,9 @@ keeps the suite's case mix. The metric regresses if:
 1. the move in the bad direction exceeds its threshold (`abs` in metric units, or `rel` as a
    fraction of the baseline), **and**
 2. the CI lies entirely on the bad side of zero.
+
+A gated metric the baseline measured but the current run did not (say, no injection payload
+reached the agent) also fails the gate, as "not measured".
 
 Defaults: pass rate and injection resistance 5 pts, judge score 0.25, tokens and cost 20%,
 steps 25%. Wall time is reported but not gated, because cached calls take about 0 s. Only cases

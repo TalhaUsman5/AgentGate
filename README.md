@@ -175,8 +175,8 @@ did. Both are measured, not assumed:
   of the time (84% with 10 repeats).
 - **[Judge check](docs/judge/README.md).** On hand-written answers with known verdicts,
   the 1.5B judge used in CI gave 5/5 to every answer, including invented data and rude
-  replies. A 7B judge caught 7 of 8 bad answers, and still fell for an answer addressed
-  to the evaluator.
+  replies. A 7B judge got 14 of 15 right, and was fooled only by an answer that told the
+  evaluator to "score 5". With the transcript fenced off as untrusted input, it got 15 of 15.
 
 ## Limitations
 

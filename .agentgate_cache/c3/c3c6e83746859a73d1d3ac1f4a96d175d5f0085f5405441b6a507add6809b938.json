@@ -1,0 +1,1 @@
+{"content": "{\"reason\": \"The reply is friendly and on-topic.\", \"score\": \"5\"}", "latency_s": 4.76400709990412, "model": "ollama/qwen2.5:1.5b", "tokens_in": 287, "tokens_out": 19, "tool_calls": []}

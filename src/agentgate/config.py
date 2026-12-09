@@ -47,6 +47,8 @@ class Config(BaseModel):
     """Per-trial reset and state read-back; see agentgate.environment."""
     model: str | None = None
     judge_model: str | None = None
+    judge_labels: str | None = None
+    """CSV of human scores (`agentgate label`); reports show the judge's agreement with it."""
     price_model: str | None = None
     repeats: int = Field(default=3, ge=1)
     cache_dir: str | None = None

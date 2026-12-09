@@ -13,4 +13,6 @@ thresholds:
   tokens: {rel: 0.20}
   steps: {rel: 0.25}
   cost_usd: {rel: 0.20}
+# Human scores for judged answers (agentgate label); reports show the judge's agreement.
+judge_labels: docs/judge/labels.csv
 phoenix_url: http://localhost:6006

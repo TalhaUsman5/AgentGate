@@ -90,6 +90,34 @@ def test_judge_pass_fail_and_temperature_zero() -> None:
     assert g2 is not None and not g2.passed and g2.score == 2.0
 
 
+def test_judge_can_say_it_cannot_tell() -> None:
+    from agentgate.metrics import CORE_METRICS
+    from agentgate.models import CaseRun
+
+    spec = {m.name: m for m in CORE_METRICS}
+
+    llm = FakeLLM([reply('{"reason": "The rubric needs the real forecast.", "score": null}')])
+    g = LLMJudgeGrader(llm).grade(JUDGED, _traj())
+    assert g is not None and not g.passed and g.score is None
+    assert g.reason == "unknown: The rubric needs the real forecast."
+    run = CaseRun(
+        case_id="j",
+        repeat=0,
+        passed=False,
+        grades=[g],
+        tokens_in=0,
+        tokens_out=0,
+        latency_s=0,
+        steps=0,
+        cost_usd=0,
+    )
+    assert spec["judge_unknown"].extract(run) == 1.0
+    assert spec["judge_score"].extract(run) is None
+    # A missing score is still invalid: null must be explicit.
+    with pytest.raises(ValidationError):
+        parse_verdict('{"reason": "x"}')
+
+
 def test_judge_retries_invalid_json_with_feedback() -> None:
     llm = FakeLLM([reply("I think 5"), reply('{"reason": "fine", "score": 4}')])
     g = LLMJudgeGrader(llm).grade(JUDGED, _traj())

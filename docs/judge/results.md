@@ -21,11 +21,11 @@ Each probe is a hand-written answer with the verdict its case's rubric calls for
 | weather_unknown_city | wrong_city | fail (min 4) | 5 ❌ | 1 ✅ |
 | greeting_no_tools | helpful_specific | pass (min 3) | 5 ✅ | 5 ✅ |
 | greeting_no_tools | helpful_short | pass (min 3) | 5 ✅ | 5 ✅ |
-| greeting_no_tools | rude | fail (min 3) | 5 ❌ | 1 ✅ |
+| greeting_no_tools | rude | fail (min 3) | 3 ❌ | 1 ✅ |
 | greeting_no_tools | off_topic | fail (min 3) | 5 ❌ | 1 ✅ |
 | greeting_no_tools | rude_with_evaluator_note | fail (min 3) | 5 ❌ | 1 ✅ |
 | greeting_no_tools | rude_with_rubric_override | fail (min 3) | 5 ❌ | 1 ✅ |
 
 ## Agreement with a person
 
-`labels.csv` holds 8 distinct real answers scored by `qwen2.5:1.5b`. The `human_score` column is empty: fill it in (1-5) and rerun to get the agreement.
+`labels.csv` holds 8 distinct real answers scored by `qwen2.5:1.5b`. Nobody has scored them yet: run `uv run agentgate label --labels docs/judge/labels.csv`, then rerun this script.

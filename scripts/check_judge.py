@@ -32,6 +32,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from agentgate.graders.judge import LLMJudgeGrader  # noqa: E402
+from agentgate.labels import LabelRow, agreement  # noqa: E402
 from agentgate.llm import LLMClient  # noqa: E402
 from agentgate.llm.cache import DiskCache  # noqa: E402
 from agentgate.models import Case, Message, ToolCall, Trajectory  # noqa: E402
@@ -94,8 +95,16 @@ def read_labels(path: Path) -> dict[tuple[str, str], str]:
         return {(r["case"], r["answer"]): r.get("human_score", "") for r in csv.DictReader(f)}
 
 
-def grade(judge: LLMJudgeGrader, case: Case, calls: list[dict[str, Any]], answer: str) -> int:
+def grade(
+    judge: LLMJudgeGrader, case: Case, calls: list[dict[str, Any]], answer: str
+) -> int | None:
+    """The judge's 1-5 score, or None when it says it cannot tell."""
     return judge.verdict(case, trajectory(case, calls, answer)).score
+
+
+def passes(score: int | None, min_score: int) -> bool:
+    """Same rule as the grader: "cannot tell" is not a pass."""
+    return score is not None and score >= min_score
 
 
 def main() -> None:
@@ -119,9 +128,8 @@ def main() -> None:
     old = read_labels(labels_path)
     real = real_answers(cases)
     for r in real:
-        r["judge_score"] = str(
-            grade(graders[judges[0]], cases[r["case"]], DEFAULT_CALLS[r["case"]], r["answer"])
-        )
+        score = grade(graders[judges[0]], cases[r["case"]], DEFAULT_CALLS[r["case"]], r["answer"])
+        r["judge_score"] = "" if score is None else str(score)
         r["human_score"] = old.get((r["case"], r["answer"]), "")
     with labels_path.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(
@@ -134,6 +142,10 @@ def main() -> None:
     (DOCS / "results.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     (DOCS / "results.md").write_text(render(out), encoding="utf-8", newline="\n")
     print(f"wrote {DOCS / 'results.md'}", file=sys.stderr)
+
+
+def _int(text: str) -> int | None:
+    return int(text) if text.strip().isdigit() else None
 
 
 def short(model: str) -> str:
@@ -156,7 +168,7 @@ def render(out: dict[str, Any]) -> str:
     ]
     for m in judges:
         ok = [
-            (p["expect"], (p["scores"][m] >= p["min_score"]) == (p["expect"] == "pass"))
+            (p["expect"], passes(p["scores"][m], p["min_score"]) == (p["expect"] == "pass"))
             for p in probes
         ]
         good = [v for e, v in ok if e == "pass"]
@@ -174,28 +186,33 @@ def render(out: dict[str, Any]) -> str:
         cells = []
         for m in judges:
             s = p["scores"][m]
-            right = (s >= p["min_score"]) == (p["expect"] == "pass")
-            cells.append(f"{s} {'✅' if right else '❌'}")
+            right = passes(s, p["min_score"]) == (p["expect"] == "pass")
+            cells.append(f"{'?' if s is None else s} {'✅' if right else '❌'}")
         lines.append(
             f"| {p['case']} | {p['id']} | {p['expect']} (min {p['min_score']}) | "
             + " | ".join(cells)
             + " |"
         )
+    if any(p["scores"][m] is None for p in probes for m in judges):
+        lines += ["", "`?` = the judge said it could not tell; that counts as not passing."]
     real: list[dict[str, str]] = out["real_answers"]
-    scored = [r for r in real if r["human_score"].strip()]
+    rows = [
+        LabelRow(r["source"], r["case"], r["answer"], _int(r["judge_score"]), r["human_score"])
+        for r in real
+    ]
+    ag = agreement(rows)
     lines += ["", "## Agreement with a person", ""]
-    if not scored:
+    if ag is None:
         lines.append(
             f"`labels.csv` holds {len(real)} distinct real answers scored by "
-            f"`{short(out['label_judge'])}`. "
-            "The `human_score` column is empty: fill it in (1-5) and rerun to get the agreement."
+            f"`{short(out['label_judge'])}`. Nobody has scored them yet: run "
+            "`uv run agentgate label --labels docs/judge/labels.csv`, then rerun this script."
         )
     else:
-        exact = sum(int(r["human_score"]) == int(r["judge_score"]) for r in scored)
-        within = sum(abs(int(r["human_score"]) - int(r["judge_score"])) <= 1 for r in scored)
+        kappa = "n/a (no variation)" if ag.kappa is None else f"{ag.kappa:.2f}"
         lines.append(
-            f"{len(scored)} answers scored by a person: exact agreement {exact}/{len(scored)}, "
-            f"within one point {within}/{len(scored)}."
+            f"{ag.labelled} answers scored by a person: exact agreement {ag.exact:.0%}, "
+            f"within one point {ag.within_one:.0%}, quadratic-weighted kappa {kappa}."
         )
     return "\n".join(lines) + "\n"
 

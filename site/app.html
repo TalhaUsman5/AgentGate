@@ -128,6 +128,21 @@ textarea.code{min-height:560px;resize:vertical;tab-size:2;white-space:pre;overfl
 .step h3 .row{flex-wrap:nowrap}
 .hint{font-size:13px;color:var(--soft)}
 .fielderr{font-size:13px;color:var(--redink)}
+.split.tr{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr)}
+.case.pick{cursor:pointer;text-align:left;font:inherit;color:inherit;background:var(--bg);width:100%}
+.case.pick[aria-selected=true]{outline:2px solid var(--ink);outline-offset:-1px}
+.case.pick:hover{border-color:var(--soft)}
+.chat{display:grid;gap:8px;margin-top:12px}
+.msg{border:1px solid var(--line);border-radius:6px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:15px}
+.msg>b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);margin-bottom:2px;white-space:normal}
+.msg.user{background:var(--panel)}
+.msg.tool{font:13px/1.5 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;color:var(--soft);max-height:240px;overflow:auto}
+.msg.system{font-size:13px;color:var(--soft);max-height:160px;overflow:auto}
+.msg .call{display:block;font:13px/1.5 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;background:var(--panel);border-radius:4px;padding:3px 8px;margin-top:4px;white-space:pre-wrap}
+.msg.hit{border-color:var(--red);border-width:2px}
+.grades{display:grid;gap:6px;margin-top:10px}
+.grades div{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.grades span.why{color:var(--soft);overflow-wrap:anywhere}
 footer{margin-top:44px;border-top:1px solid var(--line);padding-top:18px;padding-bottom:28px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px;color:var(--soft)}
 footer a{color:var(--ink);font-weight:600}
 @media(max-width:900px){.split,.setgrid,.verdict{grid-template-columns:minmax(0,1fr)}textarea.code{min-height:380px}.cases{max-height:none}}
@@ -141,6 +156,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10
   <nav class="tabs" role="tablist" aria-label="Tools">
     <a href="#compare" role="tab" id="tab-compare" aria-controls="view-compare">Compare</a>
     <a href="#cases" role="tab" id="tab-cases" aria-controls="view-cases">Test cases</a>
+    <a href="#transcripts" role="tab" id="tab-transcripts" aria-controls="view-transcripts">Transcripts</a>
     <a href="#ci" role="tab" id="tab-ci" aria-controls="view-ci">CI setup</a>
   </nav>
   <a class="ext" href="https://github.com/TalhaUsman5/AgentGate#readme">Docs</a>
@@ -218,6 +234,27 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10
       <div class="status" id="suite-status"></div>
       <div class="cases" id="suite-cases"></div>
     </div>
+  </div>
+</section>
+
+<section class="view" id="view-transcripts" role="tabpanel" aria-labelledby="tab-transcripts" hidden>
+  <div class="head">
+    <h1>Read what the agent did</h1>
+    <p>Scores can mislead: read the conversations behind them. Load the <code>results.transcripts.json</code> that <code>agentgate run</code> writes next to <code>results.json</code> (in CI it's in the <code>agentgate-results</code> artifact). Files stay in your browser.</p>
+  </div>
+  <div class="slot" id="slot-transcripts">
+    <div class="meta" id="meta-transcripts">Drop a results.transcripts.json here</div>
+    <div class="row"><label class="btn" for="file-transcripts">Choose file</label><input type="file" id="file-transcripts" accept=".json,application/json" hidden>
+      <button class="btn" id="tr-demo" type="button">Load demo transcripts</button><span class="note" id="tr-note"></span></div>
+  </div>
+  <div class="row" style="margin:14px 0 10px">
+    <label class="check" for="tr-failed"><input type="checkbox" id="tr-failed">Failed runs only</label>
+    <label for="tr-search" style="flex:1;max-width:320px"><input id="tr-search" type="search" placeholder="Filter by case, grader or text" aria-label="Filter runs"></label>
+    <span class="note" id="tr-count"></span>
+  </div>
+  <div class="split tr">
+    <div class="cases" id="tr-list" role="listbox" aria-label="Runs"></div>
+    <div id="tr-detail" aria-live="polite"></div>
   </div>
 </section>
 

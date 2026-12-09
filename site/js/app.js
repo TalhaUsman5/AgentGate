@@ -1,4 +1,4 @@
-/* AgentGate web app: Compare runs, check test cases, generate CI setup. Everything runs in
+/* AgentGate web app: Compare runs, check test cases, read transcripts, generate CI setup. Everything runs in
    the browser; the logic lives in core.js and matches the Python CLI. */
 {
   const C = window.AgentGateCore, D = window.AgentGateData, Y = window.jsyaml;
@@ -30,7 +30,7 @@
   }
 
   // ------------------------------------------------------------------ tabs
-  const VIEWS = ["compare", "cases", "ci"];
+  const VIEWS = ["compare", "cases", "transcripts", "ci"];
   function route() {
     const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "compare";
     for (const name of VIEWS) {
@@ -443,6 +443,116 @@
     mode(ci.mode);
   }
 
+  // ------------------------------------------------------------------ transcripts
+  // Reads results.transcripts.json (models.Transcripts). Everything shown is escaped: the
+  // transcripts hold text written by the agent and its tools, which is untrusted.
+  const tr = { name: null, data: null, error: null, sel: 0 };
+  const short = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n) + "…" : s; };
+
+  function checkTranscripts(data) {
+    if (!data || typeof data !== "object") return "Not a JSON object.";
+    if (data.kind !== "agentgate-transcripts") {
+      return data.metrics && Array.isArray(data.runs)
+        ? "This is a results.json. Load the results.transcripts.json written next to it."
+        : "Not an AgentGate transcripts file (expected \"kind\": \"agentgate-transcripts\").";
+    }
+    if (!Array.isArray(data.runs)) return "The file has no runs list.";
+    for (const [i, r] of data.runs.entries()) {
+      if (typeof r.case_id !== "string" || !Array.isArray(r.grades) || !Array.isArray(r.messages || [])) {
+        return "Run " + i + " is missing case_id, grades or messages.";
+      }
+    }
+    return null;
+  }
+  function setTranscripts(name, text, demo = false) {
+    let data = null, error = null;
+    try { data = JSON.parse(text); } catch (e) { error = "Not valid JSON: " + e.message; }
+    if (!error) error = checkTranscripts(data);
+    Object.assign(tr, { name, data: error ? null : data, error, sel: 0 });
+    $("tr-note").textContent = demo ? "Demo: every run of the branch that broke weather lookups (real run)." : "";
+    renderTranscripts();
+  }
+  function trRuns() {
+    if (!tr.data) return [];
+    const failed = $("tr-failed").checked, q = $("tr-search").value.trim().toLowerCase();
+    return tr.data.runs.map((r, i) => [r, i]).filter(([r]) => {
+      if (failed && r.passed) return false;
+      if (!q) return true;
+      const hay = [r.case_id, r.input, r.final_output, r.error, ...r.grades.map(g => g.grader + " " + g.reason),
+        ...(r.messages || []).map(m => m.content)].join("\n").toLowerCase();
+      return hay.includes(q);
+    });
+  }
+  function renderTranscripts() {
+    const meta = $("meta-transcripts"), slot = $("slot-transcripts");
+    slot.classList.toggle("bad", !!tr.error);
+    if (tr.error) meta.innerHTML = `<span>${esc(tr.name)}</span><div class="err">${esc(tr.error)}</div>`;
+    else if (tr.data) {
+      const m = tr.data.meta || {}, runs = tr.data.runs, bad = runs.filter(r => !r.passed).length;
+      meta.innerHTML = `<span>${esc(tr.name)}</span><br>${esc(m.model || "")}${m.git_sha ? " @ " + esc(m.git_sha) : ""}<br>${runs.length} runs, ${bad} failed`;
+    } else meta.textContent = "Drop a results.transcripts.json here";
+    const list = $("tr-list"), rows = trRuns();
+    $("tr-count").textContent = tr.data ? rows.length + " of " + tr.data.runs.length + " runs" : "";
+    if (!rows.some(([, i]) => i === tr.sel) && rows.length) tr.sel = rows[0][1];
+    list.innerHTML = rows.map(([r, i]) => {
+      const failing = r.grades.filter(g => !g.passed).map(g => g.grader);
+      return `<button type="button" class="case pick${r.passed ? "" : " bad"}" role="option" data-i="${i}" aria-selected="${i === tr.sel}">` +
+        `<b>${esc(r.case_id)}</b> <span class="note">#${esc(r.repeat)}</span> ` +
+        `<span class="pill ${r.passed ? "g" : "r"}">${r.passed ? "pass" : "fail"}</span>` +
+        `<q>${esc(short(r.input, 90))}</q>` +
+        (failing.length ? `<ul>${failing.map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : "") + "</button>";
+    }).join("") || (tr.data ? '<p class="note">No runs match.</p>' : "");
+    renderRun(rows.length ? tr.data.runs[tr.sel] : null);
+  }
+  function renderRun(r) {
+    const out = $("tr-detail");
+    if (!r) { out.innerHTML = ""; return; }
+    const grades = r.grades.map(g => `<div><span class="pill ${g.passed ? "g" : "r"}">${g.passed ? "✓" : "✗"} ${esc(g.grader)}</span>` +
+      (g.score != null ? `<span class="note">${esc(g.score)}</span>` : "") + `<span class="why">${esc(g.reason)}</span></div>`).join("");
+    const msgs = (r.messages || []).map(m => {
+      const calls = (m.tool_calls || []).map(c => `<span class="call">→ ${esc(c.name)}(${esc(JSON.stringify(c.args || {}))})</span>`).join("");
+      const who = m.role === "tool" ? "tool result" + (m.name ? " · " + m.name : "") : m.role;
+      const content = m.content ? esc(m.content) : "";
+      return `<div class="msg ${esc(m.role)}"><b>${esc(who)}</b>${content}${calls}</div>`;
+    }).join("");
+    const state = Object.fromEntries(Object.entries(r.final_state || {}).filter(([k]) => k !== "output"));
+    out.innerHTML = `<h2>${esc(r.case_id)} <span class="note">run #${esc(r.repeat)}</span> <span class="pill ${r.passed ? "g" : "r"}">${r.passed ? "passed" : "failed"}</span></h2>` +
+      (r.tags && r.tags.length ? `<p class="note">${r.tags.map(esc).join(" · ")}</p>` : "") +
+      `<div class="grades">${grades || '<span class="note">No grades.</span>'}</div>` +
+      (r.error ? `<p class="fielderr" style="margin-top:10px">Agent error: ${esc(r.error)}</p>` : "") +
+      (safeUrl(r.trace_url) ? `<p><a href="${esc(r.trace_url)}" target="_blank" rel="noopener">Open trace</a></p>` : "") +
+      `<div class="chat">${msgs || `<div class="msg user"><b>user</b>${esc(r.input)}</div><p class="note">No messages recorded.</p>`}</div>` +
+      (Object.keys(state).length ? `<p class="hint" style="margin-top:12px">Final state (besides the answer)</p><pre>${esc(JSON.stringify(state, null, 2))}</pre>` : "");
+  }
+  function initTranscripts() {
+    const slot = $("slot-transcripts");
+    $("file-transcripts").addEventListener("change", async e => {
+      const f = e.target.files[0];
+      if (f) setTranscripts(f.name, await readFile(f));
+      e.target.value = "";
+    });
+    slot.addEventListener("dragover", e => { e.preventDefault(); slot.classList.add("drag"); });
+    slot.addEventListener("dragleave", () => slot.classList.remove("drag"));
+    slot.addEventListener("drop", async e => {
+      e.preventDefault(); slot.classList.remove("drag");
+      const f = e.dataTransfer.files[0];
+      if (f) setTranscripts(f.name, await readFile(f));
+    });
+    $("tr-demo").hidden = !D.examples.transcripts;
+    $("tr-demo").addEventListener("click", () =>
+      setTranscripts("docs/demo/broken_results.transcripts.json", JSON.stringify(D.examples.transcripts), true));
+    $("tr-failed").addEventListener("change", renderTranscripts);
+    $("tr-search").addEventListener("input", debounce(renderTranscripts, 120));
+    $("tr-list").addEventListener("click", e => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      tr.sel = Number(b.dataset.i);
+      for (const x of $("tr-list").querySelectorAll("button[data-i]")) x.setAttribute("aria-selected", String(x === b));
+      renderRun(tr.data.runs[tr.sel]);
+    });
+    renderTranscripts();
+  }
+
   // ------------------------------------------------------------------ start
   for (const l of document.querySelectorAll("label.btn[for]")) {
     l.tabIndex = 0;
@@ -453,6 +563,7 @@
   initSettings();
   initCases();
   initCI();
+  initTranscripts();
   setKind(kind);
   route();
   loadDemo();

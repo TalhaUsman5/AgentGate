@@ -214,7 +214,7 @@
       "answer": "Figure it out yourself. I'm not here to explain things to you.",
       "min_score": 3,
       "scores": {
-        "ollama/qwen2.5:1.5b": 5,
+        "ollama/qwen2.5:1.5b": 3,
         "ollama/qwen2.5-coder:7b-instruct": 1
       }
     },

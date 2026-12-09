@@ -177,3 +177,27 @@ class RunResults(BaseModel):
         if self.meta.repeats < 1:
             raise ValueError("repeats must be >= 1")
         return self
+
+
+class TranscriptRun(BaseModel):
+    """Everything needed to see what happened in one run, not just its score."""
+
+    case_id: str
+    repeat: int
+    input: str
+    passed: bool
+    grades: list[GradeResult]
+    messages: list[Message] = Field(default_factory=list)
+    final_output: str | None = None
+    final_state: dict[str, Any] = Field(default_factory=dict)
+    error: str | None = None
+    trace_url: str | None = None
+    tags: list[str] = Field(default_factory=list)
+
+
+class Transcripts(BaseModel):
+    """`results.transcripts.json`: the conversations behind `results.json`."""
+
+    kind: Literal["agentgate-transcripts"] = "agentgate-transcripts"
+    meta: RunMeta
+    runs: list[TranscriptRun]

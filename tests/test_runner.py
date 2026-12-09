@@ -11,8 +11,14 @@ from agentgate.config import load_config
 from agentgate.cost import choose_price_model, lookup_price, make_pricer
 from agentgate.graders.deterministic import deterministic_graders
 from agentgate.metrics import summarize
-from agentgate.models import Case, CaseRun, GradeResult, Trajectory
-from agentgate.runner import new_meta, read_results, run_suite, write_results
+from agentgate.models import Case, CaseRun, GradeResult, Trajectory, TranscriptRun, Transcripts
+from agentgate.runner import (
+    new_meta,
+    read_results,
+    run_suite,
+    transcripts_path,
+    write_results,
+)
 
 PRICES = {
     "gpt-4o-mini": {"input_cost_per_token": 1e-6, "output_cost_per_token": 2e-6},
@@ -169,3 +175,29 @@ def test_cli_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert res.exit_code == 0, res.output
     assert "FAIL  w #1" in res.output
     assert read_results(out).metrics["pass_rate"] == 0.5
+    transcripts = Transcripts.model_validate_json(
+        (tmp_path / "results.transcripts.json").read_text(encoding="utf-8")
+    )
+    assert transcripts.kind == "agentgate-transcripts"
+    assert [(t.case_id, t.repeat, t.passed) for t in transcripts.runs] == [
+        ("w", 0, True),
+        ("w", 1, False),
+    ]
+    assert transcripts.runs[1].input == "weather"
+    assert any(g.grader == "forbidden_tool" and not g.passed for g in transcripts.runs[1].grades)
+    assert transcripts.runs[1].final_state == {"output": "18 C"}
+
+
+def test_transcripts_path_and_opt_out(tmp_path: Path) -> None:
+    assert transcripts_path("out/base.json").as_posix() == "out/base.transcripts.json"
+    collected: list[TranscriptRun] = []
+    run_suite(
+        _cases(),
+        ScriptedAdapter(),
+        deterministic_graders(),
+        meta=new_meta("s", "m", 2, None, None),
+        pricer=lambda i, o: 0.0,
+        transcripts=collected,
+    )
+    assert [t.repeat for t in collected] == [0, 1]
+    assert collected[0].final_output == "18 C"

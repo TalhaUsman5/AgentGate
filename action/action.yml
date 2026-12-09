@@ -120,6 +120,7 @@ runs:
         name: agentgate-results
         path: |
           results.json
+          results.transcripts.json
           comparison.json
           comment.md
           badge.json

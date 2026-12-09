@@ -9,7 +9,7 @@ const job = JSON.parse(fs.readFileSync(0, "utf8"));
 let out;
 if (job.kind === "compare") {
   const cmp = core.compare(job.current, job.baseline, job.config);
-  out = { comparison: cmp, markdown: core.renderComparison(cmp, job.current, job.run_url || null) };
+  out = { comparison: cmp, markdown: core.renderComparison(cmp, job.current, job.run_url || null, job.agreement || null) };
 } else if (job.kind === "format") {
   out = job.items.map(([fmt, v]) => core.pyFormat(fmt, v));
 } else if (job.kind === "suite") {

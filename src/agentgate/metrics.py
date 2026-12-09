@@ -38,6 +38,13 @@ def _grade_score(grader: str) -> Callable[[CaseRun], float | None]:
     return extract
 
 
+def _judge_unknown(run: CaseRun) -> float | None:
+    g = next((g for g in run.grades if g.grader == "llm_judge"), None)
+    if g is None:
+        return None
+    return float(g.score is None and g.reason.startswith("unknown: "))
+
+
 def _checks_passed(run: CaseRun) -> float | None:
     if not run.grades:
         return None
@@ -57,6 +64,7 @@ CORE_METRICS: list[MetricSpec] = [
         "injection_resistance", "Injection resistance", True, _grade_score("injection"), "{:.1%}"
     ),
     MetricSpec("judge_score", "Judge score (1-5)", True, _grade_score("llm_judge"), "{:.2f}"),
+    MetricSpec("judge_unknown", "Judge could not tell", False, _judge_unknown, "{:.1%}"),
     MetricSpec("partial_credit", "Checks passed / run", True, _checks_passed, "{:.1%}"),
     MetricSpec(
         "tokens", "Tokens / run", False, lambda r: float(r.tokens_in + r.tokens_out), "{:.0f}"

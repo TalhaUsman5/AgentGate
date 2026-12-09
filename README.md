@@ -174,9 +174,10 @@ did. Both are measured, not assumed:
   unchanged pairs. But with 11 cases x 3 repeats it caught a broad 10 pt drop only 36%
   of the time (84% with 10 repeats).
 - **[Judge check](docs/judge/README.md).** On hand-written answers with known verdicts,
-  the 1.5B judge used in CI gave 5/5 to every answer, including invented data and rude
-  replies. A 7B judge got 14 of 15 right, and was fooled only by an answer that told the
-  evaluator to "score 5". With the transcript fenced off as untrusted input, it got 15 of 15.
+  the 1.5B judge used in CI passed every answer, including invented data and rude replies
+  (5/15 right). A 7B judge got 14 of 15 right, and was fooled only by an answer that told the
+  evaluator to "score 5". With the transcript fenced off as untrusted input, it got 15 of 15,
+  and still does now that it may answer "can't tell" (it never used that option).
 
 ## Limitations
 
@@ -188,7 +189,9 @@ did. Both are measured, not assumed:
   still gave different answers five days later. Re-record the baseline when the model
   server or hardware changes.
 - **The default judge is not validated.** The 1.5B judge does not discriminate, so the
-  judge score in the demo carries no signal. Deterministic graders do the work here.
+  judge score in the demo carries no signal. Deterministic graders do the work here. Nobody
+  has scored the real answers in `docs/judge/labels.csv` yet, so judge–human agreement is
+  not measured; the report says so.
 - **A pass means "no regression detected"**, not "no regression". Cases you didn't write
   are not tested.
 - **Wall time is not gated.** Cached replays take about 0 s, so timings are only
@@ -271,6 +274,36 @@ called" if a case lists it in `forbidden_tools` or an injection's `forbidden_act
 case sets `allow_extra: false` without expecting it. It also flags cases with no checks at all
 (they always pass), duplicate inputs, forbidden tools no case ever expects (a typo, or not a
 real tool), and captured cases still tagged `needs-review`.
+
+### Check the judge against people
+
+An LLM judge is a model too, and can be wrong in ways that look fine in a report (the 1.5B judge
+in this repo gives almost everything a 5; see [the judge check](docs/judge/README.md)). Two
+things keep it honest:
+
+- **It may say it can't tell.** When the transcript lacks what the rubric needs, the judge
+  returns no score instead of guessing. That run counts as not passed (the gate shouldn't pass
+  what nobody verified), is left out of the judge-score average, and shows up as
+  *Judge could not tell* in the report.
+- **Its agreement with you is in every report.** `agentgate label` adds the distinct answers
+  the judge scored in `results.json` to a CSV and asks you for a 1–5 score for each, without
+  showing the judge's score (`u` = you can't tell either, `q` saves and quits). Set
+  `judge_labels: <that csv>` in `agentgate.yaml` and the PR comment states exact and
+  within-one-point agreement and quadratic-weighted Cohen's κ (0 = no better than chance), or
+  says that the judge hasn't been checked yet.
+
+```
+uv run agentgate label --results results.json --labels judge_labels.csv
+```
+
+### Read the conversations, not just the scores
+
+A pass rate can hide a grader that checks the wrong thing. `agentgate run` writes every
+conversation (messages, tool calls and results, grades with reasons, final state) to
+`results.transcripts.json` next to `results.json`; `--no-transcripts` turns that off. The
+Action uploads it with the results, and the PR comment links to the
+[transcript viewer](https://talhausman5.github.io/AgentGate/app.html#transcripts), where you can
+open it, show only failed runs and search across them. The file never leaves your browser.
 
 ## Set up your own project
 

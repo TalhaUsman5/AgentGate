@@ -17,7 +17,16 @@ from agentgate.cost import Pricer
 from agentgate.environment import ENV_GRADER, ENV_KEY, TrialEnvironment
 from agentgate.graders.base import Grader
 from agentgate.metrics import summarize
-from agentgate.models import Case, CaseRun, GradeResult, RunMeta, RunResults, Trajectory
+from agentgate.models import (
+    Case,
+    CaseRun,
+    GradeResult,
+    RunMeta,
+    RunResults,
+    Trajectory,
+    TranscriptRun,
+    Transcripts,
+)
 
 Progress = Callable[[CaseRun], None]
 
@@ -104,6 +113,34 @@ def run_case(
     tracer: CaseTracer,
     env: TrialEnvironment | None = None,
 ) -> CaseRun:
+    return run_case_with_trajectory(case, repeat, adapter, graders, pricer, tracer, env)[0]
+
+
+def transcript_run(case: Case, run: CaseRun, traj: Trajectory) -> TranscriptRun:
+    return TranscriptRun(
+        case_id=case.id,
+        repeat=run.repeat,
+        input=case.input,
+        passed=run.passed,
+        grades=run.grades,
+        messages=traj.messages,
+        final_output=traj.final_output,
+        final_state=traj.final_state,
+        error=traj.error,
+        trace_url=run.trace_url,
+        tags=case.tags,
+    )
+
+
+def run_case_with_trajectory(
+    case: Case,
+    repeat: int,
+    adapter: AgentAdapter,
+    graders: list[Grader],
+    pricer: Pricer,
+    tracer: CaseTracer,
+    env: TrialEnvironment | None = None,
+) -> tuple[CaseRun, Trajectory]:
     with tracer.case_span(case, repeat) as trace_id:
         setup_error = _prepare(case, repeat, adapter, env)
         if setup_error:
@@ -120,7 +157,7 @@ def run_case(
         if trace_id:
             traj.trace_id = trace_id
     url = tracer.trace_url(traj.trace_id) if traj.trace_id else None
-    return to_case_run(case, repeat, traj, grades, pricer, url)
+    return to_case_run(case, repeat, traj, grades, pricer, url), traj
 
 
 def _prepare(
@@ -163,14 +200,21 @@ def run_suite(
     tracer: CaseTracer | None = None,
     progress: Progress | None = None,
     env: TrialEnvironment | None = None,
+    transcripts: list[TranscriptRun] | None = None,
 ) -> RunResults:
+    """Run every case `meta.repeats` times. Pass a list as `transcripts` to also collect the
+    full conversation of every run (see `write_transcripts`)."""
     tracer = tracer or NoTracer()
     start = time.perf_counter()
     runs: list[CaseRun] = []
     for case in cases:
         for repeat in range(meta.repeats):
-            run = run_case(case, repeat, adapter, graders, pricer, tracer, env)
+            run, traj = run_case_with_trajectory(
+                case, repeat, adapter, graders, pricer, tracer, env
+            )
             runs.append(run)
+            if transcripts is not None:
+                transcripts.append(transcript_run(case, run, traj))
             if progress:
                 progress(run)
     meta = meta.model_copy(update={"duration_s": round(time.perf_counter() - start, 2)})
@@ -204,6 +248,17 @@ def new_meta(
 
 def write_results(results: RunResults, path: str | Path) -> None:
     Path(path).write_text(results.model_dump_json(indent=2) + "\n", encoding="utf-8")
+
+
+def transcripts_path(results_path: str | Path) -> Path:
+    """`results.json` -> `results.transcripts.json`, next to it."""
+    p = Path(results_path)
+    return p.with_name(p.stem + ".transcripts.json")
+
+
+def write_transcripts(meta: RunMeta, runs: list[TranscriptRun], path: str | Path) -> None:
+    data = Transcripts(meta=meta, runs=runs)
+    Path(path).write_text(data.model_dump_json(indent=1) + "\n", encoding="utf-8")
 
 
 def read_results(path: str | Path) -> RunResults:

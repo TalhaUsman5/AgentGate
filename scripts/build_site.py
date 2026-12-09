@@ -26,6 +26,9 @@ EXAMPLES = {
 }
 
 
+TRANSCRIPTS = ROOT / "docs" / "demo" / "broken_results.transcripts.json"
+
+
 def _json(data: object) -> str:
     return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
 
@@ -47,7 +50,10 @@ def generated() -> dict[str, str]:
         ),
     }
     examples: dict[str, object] = {}
-    for key, src in EXAMPLES.items():
+    sources = dict(EXAMPLES)
+    if TRANSCRIPTS.exists():  # written by `agentgate run` since transcripts were added
+        sources["transcripts"] = TRANSCRIPTS
+    for key, src in sources.items():
         text = src.read_text(encoding="utf-8")
         examples[key] = json.loads(text) if src.suffix == ".json" else text
     bundle = {

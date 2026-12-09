@@ -4,12 +4,22 @@ from __future__ import annotations
 
 from agentgate.compare.comparator import Comparison, FailingCase, MetricComparison, MissingMetric
 from agentgate.config import Threshold
+from agentgate.labels import Agreement
 from agentgate.metrics import all_metrics
 from agentgate.models import RunMeta, RunResults
 
 MARKER = "<!-- agentgate-report -->"
 MAX_FAILING = 20
 MAX_REASON = 160
+VIEWER_URL = "https://talhausman5.github.io/AgentGate/app.html#transcripts"
+
+
+def run_link(run_url: str) -> str:
+    """Link to the CI run, and to where its full conversations can be read."""
+    return (
+        f"[CI run]({run_url}) · Read every conversation: download the `agentgate-results` "
+        f"artifact and open `results.transcripts.json` in the [transcript viewer]({VIEWER_URL})."
+    )
 
 
 def _cell(text: str) -> str:
@@ -146,6 +156,25 @@ def failing_table(cases: list[FailingCase]) -> list[str]:
     return lines
 
 
+def judge_lines(has_judge: bool, ag: Agreement | None) -> list[str]:
+    """How far to trust the judge: its agreement with human scores, or a nudge to measure it."""
+    if not has_judge:
+        return []
+    if ag is None:
+        return [
+            "<sub>The LLM judge has not been checked against human scores: run "
+            "`agentgate label` and set `judge_labels` in agentgate.yaml.</sub>",
+            "",
+        ]
+    kappa = "n/a" if ag.kappa is None else fmt_value("{:.2f}", ag.kappa)
+    return [
+        f"Judge vs human scores on {ag.labelled} labelled answers: exact "
+        f"{fmt_value('{:.1%}', ag.exact)}, within one point {fmt_value('{:.1%}', ag.within_one)}, "
+        f"weighted κ {kappa}.",
+        "",
+    ]
+
+
 def _meta_line(base: RunMeta | None, cur: RunMeta, runs: int) -> str:
     sha = f" @ `{cur.git_sha}`" if cur.git_sha else ""
     line = (
@@ -158,7 +187,12 @@ def _meta_line(base: RunMeta | None, cur: RunMeta, runs: int) -> str:
     return line
 
 
-def render_comparison(cmp: Comparison, current: RunResults, run_url: str | None = None) -> str:
+def render_comparison(
+    cmp: Comparison,
+    current: RunResults,
+    run_url: str | None = None,
+    agreement: Agreement | None = None,
+) -> str:
     head = (
         "## ❌ AgentGate: regression detected"
         if cmp.regressed
@@ -185,6 +219,7 @@ def render_comparison(cmp: Comparison, current: RunResults, run_url: str | None 
         "",
         "<sub>Wall time is informational: LLM calls served from the disk cache take ~0 s.</sub>",
         "",
+        *judge_lines(any(m.name == "judge_score" for m in cmp.metrics), agreement),
         *grader_table(cmp),
         "",
         *capability_table(cmp),
@@ -197,11 +232,13 @@ def render_comparison(cmp: Comparison, current: RunResults, run_url: str | None 
             f"removed {cmp.removed_cases or 'none'}.",
         ]
     if run_url:
-        lines += ["", f"[CI run]({run_url})"]
+        lines += ["", run_link(run_url)]
     return "\n".join(lines) + "\n"
 
 
-def render_results(results: RunResults, run_url: str | None = None) -> str:
+def render_results(
+    results: RunResults, run_url: str | None = None, agreement: Agreement | None = None
+) -> str:
     """Report for a run without a baseline."""
     from agentgate.compare.comparator import failing_cases
 
@@ -217,7 +254,9 @@ def render_results(results: RunResults, run_url: str | None = None) -> str:
     for spec in all_metrics(results.runs):
         if spec.name in results.metrics and not spec.name.startswith("grader."):
             lines.append(f"| {spec.label} | {fmt_value(spec.fmt, results.metrics[spec.name])} |")
-    lines += ["", *failing_table(failing_cases(results.runs, []))]
+    has_judge = any(g.grader == "llm_judge" for r in results.runs for g in r.grades)
+    lines += ["", *judge_lines(has_judge, agreement)]
+    lines += failing_table(failing_cases(results.runs, []))
     if run_url:
-        lines += ["", f"[CI run]({run_url})"]
+        lines += ["", run_link(run_url)]
     return "\n".join(lines) + "\n"

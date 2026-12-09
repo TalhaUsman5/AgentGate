@@ -24,8 +24,14 @@ from agentgate.graders.injection import InjectionGrader
 from agentgate.graders.judge import LLMJudgeGrader
 from agentgate.llm import ChatModel, LLMClient, default_model
 from agentgate.llm.cache import DiskCache
-from agentgate.models import Case, CaseRun
-from agentgate.runner import new_meta, run_suite, write_results
+from agentgate.models import Case, CaseRun, TranscriptRun
+from agentgate.runner import (
+    new_meta,
+    run_suite,
+    transcripts_path,
+    write_results,
+    write_transcripts,
+)
 from agentgate.suite import load_injection_suite, load_suite
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
@@ -97,6 +103,10 @@ def run(
     no_cache: Annotated[bool, typer.Option(help="Bypass the disk cache")] = False,
     no_judge: Annotated[bool, typer.Option(help="Skip the LLM-judge grader")] = False,
     trace: Annotated[bool, typer.Option(help="Send traces to Phoenix (tracing extra)")] = False,
+    transcripts: Annotated[
+        bool,
+        typer.Option(help="Also write <out>.transcripts.json (every conversation, for review)"),
+    ] = True,
 ) -> None:
     """Run the suite N times per case and write results.json."""
     cfg = _override(
@@ -138,6 +148,7 @@ def run(
         tracer = PhoenixTracer.setup(cfg.phoenix_url)
         typer.echo(f"Tracing to {tracer.base_url}")
     typer.echo(f"Running {len(cases)} cases x {cfg.repeats} on {model_name}")
+    collected: list[TranscriptRun] | None = [] if transcripts else None
     results = run_suite(
         cases,
         agent,
@@ -147,10 +158,14 @@ def run(
         tracer=tracer,
         progress=_print_run,
         env=build_environment(cfg.environment),
+        transcripts=collected,
     )
     if tracer is not None:
         tracer.shutdown()
     write_results(results, out)
+    if collected is not None:
+        write_transcripts(results.meta, collected, transcripts_path(out))
+        typer.echo(f"transcripts -> {transcripts_path(out)}")
     m = results.metrics
     typer.echo(f"pass_rate={m.get('pass_rate', 0):.1%}  runs={len(results.runs)}  -> {out}")
     if cache is not None:
@@ -349,23 +364,88 @@ def report(
     run_url: Annotated[str | None, typer.Option(help="Link to the CI run")] = None,
 ) -> None:
     """Write the Markdown PR comment (and optionally badge JSON)."""
+    from agentgate.labels import load_agreement
     from agentgate.report import badge as make_badge
     from agentgate.report import render_comparison, render_results
     from agentgate.runner import read_results
 
+    labels = load_config(config).judge_labels
     regressed = False
     if baseline is not None and baseline.exists():
         current, cmp = _comparison(results, baseline, config)
         regressed = cmp.regressed
-        text = render_comparison(cmp, current, run_url)
+        text = render_comparison(cmp, current, run_url, load_agreement(labels, current))
     else:
         current = read_results(results)
-        text = render_results(current, run_url)
+        text = render_results(current, run_url, load_agreement(labels, current))
     out.write_text(text, encoding="utf-8")
     typer.echo(f"wrote {out}")
     if badge:
         badge.write_text(json.dumps(make_badge(current, regressed)) + "\n", encoding="utf-8")
         typer.echo(f"wrote {badge}")
+
+
+@app.command()
+def label(
+    results: ResultsOpt = Path("results.json"),
+    labels: Annotated[
+        Path | None, typer.Option(help="Labels CSV (default: judge_labels from config)")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Score judged answers yourself, without seeing the judge's score, to measure the judge.
+
+    Adds the distinct answers the judge scored in RESULTS to the labels CSV, then asks for a
+    score for each unlabelled one. Progress is saved after every answer: quit any time."""
+    from agentgate.labels import agreement, collect, read_labels, write_labels
+    from agentgate.runner import read_results
+
+    cfg = load_config(config)
+    path = labels or Path(cfg.judge_labels or "judge_labels.csv")
+    rows = read_labels(path) if path.exists() else []
+    current = read_results(results) if results.exists() else None
+    if current is not None:
+        new = collect(current, f"{results.as_posix()}@{current.meta.git_sha or '?'}", rows)
+        rows += new
+        write_labels(path, rows)
+        typer.echo(f"{len(new)} new judged answer(s) from {results} -> {path}")
+    if not rows:
+        raise typer.BadParameter(f"nothing to label: no judged answers in {results} or {path}")
+    try:
+        cases = {c.id: c for c in load_cases(cfg)}
+    except Exception:  # labelling still works without the suite, just with less context
+        cases = {}
+    todo = [r for r in rows if not r.human_score]
+    typer.echo(f"{len(todo)} to label. Keys: 1-5 score, u = can't tell, s = skip, q = quit.")
+    for i, row in enumerate(todo, 1):
+        case = cases.get(row.case)
+        typer.echo(f"\n--- [{i}/{len(todo)}] {row.case}")
+        if case is not None:
+            typer.echo(f"Request: {case.input}")
+            if case.judge is not None:
+                typer.echo(f"Rubric:  {case.judge.rubric.strip()}")
+        typer.echo(f"Answer:  {row.answer}")
+        key = ""
+        while key not in {"1", "2", "3", "4", "5", "u", "s", "q"}:
+            key = typer.prompt("Score", default="s").strip().lower()
+        if key == "q":
+            break
+        if key != "s":
+            row.human_score = key
+            write_labels(path, rows)
+    ag = agreement(rows, current)
+    if ag is None:
+        typer.echo("No labelled answers with a judge score yet.")
+    else:
+        kappa = "n/a" if ag.kappa is None else f"{ag.kappa:.2f}"
+        typer.echo(
+            f"Judge vs you on {ag.labelled} answers: exact {ag.exact:.0%}, "
+            f"within one point {ag.within_one:.0%}, weighted kappa {kappa}"
+        )
+    if not cfg.judge_labels:
+        typer.echo(
+            f"Add `judge_labels: {path.as_posix()}` to agentgate.yaml to show this in reports."
+        )
 
 
 @app.command()

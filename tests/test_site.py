@@ -22,6 +22,7 @@ from pydantic import ValidationError
 
 from agentgate.compare.comparator import compare
 from agentgate.config import Config, Threshold
+from agentgate.labels import Agreement
 from agentgate.models import CaseRun, GradeResult, RunMeta, RunResults
 from agentgate.report.markdown import render_comparison
 from agentgate.suite import SuiteError, load_injection_suite, load_suite
@@ -63,7 +64,12 @@ def _config_json(cfg: Config) -> dict[str, Any]:
     return data
 
 
-def _assert_same(results_cur: RunResults, results_base: RunResults, cfg: Config) -> None:
+def _assert_same(
+    results_cur: RunResults,
+    results_base: RunResults,
+    cfg: Config,
+    agreement: Agreement | None = None,
+) -> None:
     run_url = "https://example.test/run/1"
     js = _node(
         {
@@ -72,6 +78,7 @@ def _assert_same(results_cur: RunResults, results_base: RunResults, cfg: Config)
             "baseline": results_base.model_dump(mode="json"),
             "config": _config_json(cfg),
             "run_url": run_url,
+            "agreement": agreement.model_dump(mode="json") if agreement else None,
         }
     )
     py = compare(results_cur, results_base, cfg)
@@ -91,7 +98,9 @@ def _assert_same(results_cur: RunResults, results_base: RunResults, cfg: Config)
     assert js_cmp["capability_saturated"] == py.capability_saturated
     assert js_cmp["added_cases"] == py.added_cases
     assert js_cmp["removed_cases"] == py.removed_cases
-    assert js["markdown"] == render_comparison(py, results_cur, run_url=run_url)
+    assert js["markdown"] == render_comparison(
+        py, results_cur, run_url=run_url, agreement=agreement
+    )
 
 
 def _load(path: Path) -> RunResults:
@@ -166,6 +175,14 @@ def test_core_matches_python_on_edge_cases(seed: int) -> None:
     cfg = Config(thresholds=thresholds, confidence=0.9, bootstrap_samples=500, seed=seed)
     _assert_same(cur, base, cfg)
     _assert_same(base, cur, cfg)
+
+
+@needs_node
+@pytest.mark.parametrize("kappa", [0.4285714285714286, -0.0001, None])
+def test_core_renders_judge_agreement_like_python(kappa: float | None) -> None:
+    base = _load(ROOT / "baseline" / "results.json")
+    ag = Agreement(labelled=7, exact=0.5714285714285714, within_one=1.0, kappa=kappa)
+    _assert_same(base, base, Config(), ag)
 
 
 @needs_node

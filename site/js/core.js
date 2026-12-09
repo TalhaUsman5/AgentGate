@@ -149,6 +149,7 @@
     { name: "pass_all", label: "Pass^k (every repeat passes)", higher: true, fmt: "{:.1%}", extract: r => (r.passed ? 1 : 0), perCase: "min" },
     { name: "injection_resistance", label: "Injection resistance", higher: true, fmt: "{:.1%}", extract: gradeScore("injection") },
     { name: "judge_score", label: "Judge score (1-5)", higher: true, fmt: "{:.2f}", extract: gradeScore("llm_judge") },
+    { name: "judge_unknown", label: "Judge could not tell", higher: false, fmt: "{:.1%}", extract: r => { const g = gradeOf(r, "llm_judge"); return g ? ((g.score ?? null) === null && (g.reason || "").startsWith("unknown: ") ? 1 : 0) : null; } },
     { name: "partial_credit", label: "Checks passed / run", higher: true, fmt: "{:.1%}", extract: r => (r.grades.length ? r.grades.filter(g => g.passed).length / r.grades.length : null) },
     { name: "tokens", label: "Tokens / run", higher: false, fmt: "{:.0f}", extract: r => r.tokens_in + r.tokens_out },
     { name: "steps", label: "Steps / run", higher: false, fmt: "{:.2f}", extract: r => r.steps },
@@ -315,6 +316,7 @@
 
   // ---------------------------------------------------------------- report/markdown.py
   const MARKER = "<!-- agentgate-report -->";
+  const VIEWER_URL = "https://talhausman5.github.io/AgentGate/app.html#transcripts";
   const MAX_FAILING = 20, MAX_REASON = 160;
 
   function cell(text) {
@@ -352,7 +354,17 @@
     return line;
   }
 
-  function renderComparison(cmp, current, runUrl) {
+  // How far to trust the judge (labels.py agreement, computed by the CLI); mirrors judge_lines.
+  function judgeLines(hasJudge, ag) {
+    if (!hasJudge) return [];
+    if (!ag) return ["<sub>The LLM judge has not been checked against human scores: run " +
+      "`agentgate label` and set `judge_labels` in agentgate.yaml.</sub>", ""];
+    const kappa = ag.kappa === null || ag.kappa === undefined ? "n/a" : pyFormat("{:.2f}", ag.kappa);
+    return ["Judge vs human scores on " + ag.labelled + " labelled answers: exact " + pyFormat("{:.1%}", ag.exact) +
+      ", within one point " + pyFormat("{:.1%}", ag.within_one) + ", weighted κ " + kappa + ".", ""];
+  }
+
+  function renderComparison(cmp, current, runUrl, agreement) {
     const L = [MARKER, cmp.regressed ? "## ❌ AgentGate: regression detected" : "## ✅ AgentGate: no regressions", "",
       metaLine(cmp.baseline_meta, cmp.current_meta, current.runs.length), ""];
     const regs = cmp.metrics.filter(m => m.regressed);
@@ -380,6 +392,7 @@
         fmtThreshold(mm.fmt, mm.threshold) + " | ❌ not measured |");
     }
     L.push("", "<sub>Wall time is informational: LLM calls served from the disk cache take ~0 s.</sub>", "");
+    L.push(...judgeLines(cmp.metrics.some(m => m.name === "judge_score"), agreement || null));
     const graders = cmp.metrics.filter(m => m.name.startsWith("grader."));
     if (graders.length) {
       L.push("<details><summary>Pass rate by grader</summary>", "", "| Grader | Baseline | Current | Δ |", "|---|---:|---:|---:|");
@@ -418,7 +431,8 @@
       L.push("", "Not compared (only in one run): added " + (cmp.added_cases.length ? pyRepr(cmp.added_cases) : "none") +
         ", removed " + (cmp.removed_cases.length ? pyRepr(cmp.removed_cases) : "none") + ".");
     }
-    if (runUrl) L.push("", "[CI run](" + runUrl + ")");
+    if (runUrl) L.push("", "[CI run](" + runUrl + ") · Read every conversation: download the `agentgate-results` " +
+      "artifact and open `results.transcripts.json` in the [transcript viewer](" + VIEWER_URL + ").");
     return L.join("\n") + "\n";
   }
 

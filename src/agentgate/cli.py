@@ -156,6 +156,25 @@ def run(
 
 
 @app.command()
+def lint(
+    config: ConfigOpt = None,
+    strict: Annotated[bool, typer.Option(help="Exit 1 if there are warnings")] = False,
+) -> None:
+    """Warn about suites that can't catch what they seem to test (e.g. one-sided tools)."""
+    from agentgate.lint import lint_cases
+
+    cfg = load_config(config)
+    cases = load_cases(cfg)
+    findings = lint_cases(cases)
+    for f in findings:
+        where = f" [{f.case_id}]" if f.case_id else ""
+        typer.echo(f"warning ({f.check}){where}: {f.message}")
+    typer.echo(f"{len(cases)} cases, {len(findings)} warning(s)")
+    if findings and strict:
+        raise typer.Exit(1)
+
+
+@app.command()
 def init(
     http_url: Annotated[
         str | None, typer.Option(help="Your agent's HTTP endpoint (omit for a LangGraph adapter)")

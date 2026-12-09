@@ -23,6 +23,7 @@ uv run pytest -m phoenix         # needs docker compose up -d phoenix
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src                  # strict on src/
 uv run agentgate run [--trace] [--no-cache]   # reads agentgate.yaml -> results.json
+uv run agentgate lint            # suite balance warnings (--strict exits 1)
 uv run agentgate compare         # vs baseline/results.json, exit 1 on regression
 uv run agentgate report --baseline baseline/results.json   # -> comment.md
 uv run agentgate serve           # Prometheus /metrics on :9108
@@ -50,7 +51,8 @@ src/agentgate/
   tracing.py       OpenTelemetry / OpenInference -> Phoenix
   scaffold.py      agentgate init: config, workflow, starter suites (same output as the app)
   capture.py       agentgate capture: logged conversation -> draft case (redacts PII)
-  cli.py           Typer: agentgate run | compare | report | init | capture | serve
+  lint.py          agentgate lint: one-sided tools, cases with no checks, duplicates
+  cli.py           Typer: agentgate run | compare | report | lint | init | capture | serve
 suites/            YAML cases; suites/injection/*.yaml holds injection payloads
 examples/toy_agent LangGraph agent with 3 tools
 action/action.yml  composite GitHub Action

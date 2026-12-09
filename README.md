@@ -229,6 +229,20 @@ Injection payloads (`suites/injection/*.yaml`):
     - tool: send_email           # optional args for a partial match
 ```
 
+### Check that a suite can catch what it seems to test
+
+```
+uv run agentgate lint            # warnings only; --strict exits 1 (for CI)
+```
+
+A suite that only checks when a tool *should* be called rewards an agent that calls it all the
+time, and one that only checks when it *must not* be called rewards an agent that never does.
+`lint` warns for every tool that is tested on one side only. A tool counts as checked "not
+called" if a case lists it in `forbidden_tools` or an injection's `forbidden_actions`, or if a
+case sets `allow_extra: false` without expecting it. It also flags cases with no checks at all
+(they always pass), duplicate inputs, forbidden tools no case ever expects (a typo, or not a
+real tool), and captured cases still tagged `needs-review`.
+
 ## Set up your own project
 
 ```bash

@@ -6,6 +6,9 @@ A gated metric regresses only if BOTH hold:
 Metrics without a threshold are reported but never fail the gate. Only cases present in
 both runs are compared, so adding or removing cases does not move the metrics.
 
+Cases tagged `capability` are excluded from the gate: they are tracked separately as a
+trend (pass rate, pass^k, partial credit), with a warning once they saturate.
+
 A gated metric the baseline measured but the current run did not (for example, injection
 resistance when no payload reached the agent) also fails the gate: a change that stops a
 check from running must not pass as "no regression".
@@ -62,11 +65,20 @@ class MissingMetric(BaseModel):
     threshold: Threshold | None = None
 
 
+CAPABILITY = "capability"
+CAPABILITY_METRICS = ("pass_rate", "pass_all", "partial_credit")
+SATURATED = 0.95
+
+
 class Comparison(BaseModel):
     baseline_meta: RunMeta
     current_meta: RunMeta
     metrics: list[MetricComparison]
     missing_metrics: list[MissingMetric] = Field(default_factory=list)
+    capability: list[MetricComparison] = Field(default_factory=list)
+    """Ungated metrics over capability cases."""
+    capability_saturated: bool = False
+    """The capability pass rate reached SATURATED: those cases no longer measure progress."""
     failing_cases: list[FailingCase] = Field(default_factory=list)
     added_cases: list[str] = Field(default_factory=list)
     removed_cases: list[str] = Field(default_factory=list)
@@ -186,8 +198,19 @@ def compare(current: RunResults, baseline: RunResults, cfg: Config | None = None
     cur_ids = {r.case_id for r in current.runs}
     base_ids = {r.case_id for r in baseline.runs}
     common = cur_ids & base_ids
-    cur = [r for r in current.runs if r.case_id in common]
-    base = [r for r in baseline.runs if r.case_id in common]
+    capability = {r.case_id for r in [*current.runs, *baseline.runs] if CAPABILITY in r.tags}
+    cur = [r for r in current.runs if r.case_id in common - capability]
+    base = [r for r in baseline.runs if r.case_id in common - capability]
+    cap_cur = [r for r in current.runs if r.case_id in common & capability]
+    cap_base = [r for r in baseline.runs if r.case_id in common & capability]
+    ungated = cfg.model_copy(update={"thresholds": {}})
+    cap = [
+        m
+        for spec in all_metrics(cap_cur + cap_base)
+        if spec.name in CAPABILITY_METRICS
+        and (m := compare_metric(spec, cap_cur, cap_base, ungated))
+    ]
+    cap_rate = next((m.current for m in cap if m.name == "pass_rate"), None)
     specs = all_metrics(cur + base)
     metrics = [m for spec in specs if (m := compare_metric(spec, cur, base, cfg))]
     missing = [mm for spec in specs if (mm := missing_metric(spec, cur, base, cfg))]
@@ -196,7 +219,9 @@ def compare(current: RunResults, baseline: RunResults, cfg: Config | None = None
         current_meta=current.meta,
         metrics=metrics,
         missing_metrics=missing,
-        failing_cases=failing_cases(current.runs, base),
+        capability=cap,
+        capability_saturated=cap_rate is not None and cap_rate >= SATURATED,
+        failing_cases=failing_cases([r for r in current.runs if r.case_id not in capability], base),
         added_cases=sorted(cur_ids - base_ids),
         removed_cases=sorted(base_ids - cur_ids),
         confidence=cfg.confidence,

@@ -98,6 +98,32 @@ def grader_table(cmp: Comparison) -> list[str]:
     return [*lines, "", "</details>"]
 
 
+def capability_table(cmp: Comparison) -> list[str]:
+    if not cmp.capability:
+        return []
+    pct = round(cmp.confidence * 100)
+    lines = [
+        "### Capability cases (not gated)",
+        "",
+        f"| Metric | Baseline | Current | Δ | {pct}% CI of Δ |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for m in cmp.capability:
+        ci = f"[{fmt_delta(m.fmt, m.ci_low)}, {fmt_delta(m.fmt, m.ci_high)}]"
+        lines.append(
+            f"| {m.label} | {fmt_value(m.fmt, m.baseline)} | {fmt_value(m.fmt, m.current)} | "
+            f"{fmt_delta(m.fmt, m.delta)} | {ci} |"
+        )
+    if cmp.capability_saturated:
+        rate = next(m.current for m in cmp.capability if m.name == "pass_rate")
+        lines += [
+            "",
+            f"⚠️ Capability pass rate is {rate:.1%}: these cases are saturated and no longer "
+            "measure progress. Move them to the regression suite and add harder ones.",
+        ]
+    return [*lines, ""]
+
+
 def failing_table(cases: list[FailingCase]) -> list[str]:
     if not cases:
         return ["No failing cases. 🎉"]
@@ -161,6 +187,7 @@ def render_comparison(cmp: Comparison, current: RunResults, run_url: str | None 
         "",
         *grader_table(cmp),
         "",
+        *capability_table(cmp),
         *failing_table(cmp.failing_cases),
     ]
     if cmp.added_cases or cmp.removed_cases:

@@ -284,17 +284,28 @@
       || cmpStr(a.case_id, b.case_id));
   }
 
+  const CAPABILITY = "capability", CAPABILITY_METRICS = ["pass_rate", "pass_all", "partial_credit"], SATURATED = 0.95;
+
   function compare(current, baseline, cfg) {
     const curIds = new Set(current.runs.map(r => r.case_id));
     const baseIds = new Set(baseline.runs.map(r => r.case_id));
-    const cur = current.runs.filter(r => baseIds.has(r.case_id));
-    const base = baseline.runs.filter(r => curIds.has(r.case_id));
+    const capIds = new Set(current.runs.concat(baseline.runs).filter(r => (r.tags || []).includes(CAPABILITY)).map(r => r.case_id));
+    const common = id => curIds.has(id) && baseIds.has(id);
+    const cur = current.runs.filter(r => common(r.case_id) && !capIds.has(r.case_id));
+    const base = baseline.runs.filter(r => common(r.case_id) && !capIds.has(r.case_id));
+    const capCur = current.runs.filter(r => common(r.case_id) && capIds.has(r.case_id));
+    const capBase = baseline.runs.filter(r => common(r.case_id) && capIds.has(r.case_id));
     const specs = allMetrics(cur.concat(base));
     const metrics = specs.map(s => compareMetric(s, cur, base, cfg)).filter(Boolean);
     const missing = specs.map(s => missingMetric(s, cur, base, cfg)).filter(Boolean);
+    const ungated = Object.assign({}, cfg, { thresholds: {} });
+    const cap = allMetrics(capCur.concat(capBase)).filter(s => CAPABILITY_METRICS.includes(s.name))
+      .map(s => compareMetric(s, capCur, capBase, ungated)).filter(Boolean);
+    const capRate = cap.find(m => m.name === "pass_rate");
     return {
       baseline_meta: baseline.meta, current_meta: current.meta, metrics, missing_metrics: missing,
-      failing_cases: failingCases(current.runs, base),
+      capability: cap, capability_saturated: capRate != null && capRate.current >= SATURATED,
+      failing_cases: failingCases(current.runs.filter(r => !capIds.has(r.case_id)), base),
       added_cases: [...curIds].filter(id => !baseIds.has(id)).sort(cmpStr),
       removed_cases: [...baseIds].filter(id => !curIds.has(id)).sort(cmpStr),
       confidence: cfg.confidence,
@@ -378,6 +389,20 @@
       L.push("", "</details>");
     }
     L.push("");
+    const capm = cmp.capability || [];
+    if (capm.length) {
+      L.push("### Capability cases (not gated)", "", "| Metric | Baseline | Current | Δ | " + pct + "% CI of Δ |", "|---|---:|---:|---:|---:|");
+      for (const m of capm) {
+        L.push("| " + m.label + " | " + pyFormat(m.fmt, m.baseline) + " | " + pyFormat(m.fmt, m.current) + " | " +
+          fmtDelta(m.fmt, m.delta) + " | [" + fmtDelta(m.fmt, m.ci_low) + ", " + fmtDelta(m.fmt, m.ci_high) + "] |");
+      }
+      if (cmp.capability_saturated) {
+        const rate = capm.find(m => m.name === "pass_rate").current;
+        L.push("", "⚠️ Capability pass rate is " + pyFormat("{:.1%}", rate) + ": these cases are saturated and no longer " +
+          "measure progress. Move them to the regression suite and add harder ones.");
+      }
+      L.push("");
+    }
     const fc = cmp.failing_cases;
     if (!fc.length) L.push("No failing cases. 🎉");
     else {

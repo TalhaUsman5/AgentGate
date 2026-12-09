@@ -203,6 +203,36 @@ def test_partial_credit_and_redundant_calls() -> None:
     assert redundant_calls(Trajectory(case_id="a")) == 0
 
 
+def _capability(results: RunResults, ids: set[str]) -> RunResults:
+    runs = [
+        r.model_copy(update={"tags": ["capability"]}) if r.case_id in ids else r
+        for r in results.runs
+    ]
+    return RunResults(meta=results.meta, runs=runs, metrics=summarize(runs))
+
+
+def test_capability_cases_are_tracked_but_never_gated() -> None:
+    hard = {f"h{i}": [False, False, False] for i in range(5)}
+    base = _capability(_results({**GOOD, **hard}), set(hard))
+    worse = {**GOOD, **{f"h{i}": [False] * 3 for i in range(5)}}
+    cur = _capability(_results(worse), set(hard))
+    cmp = compare(cur, base)
+    assert not cmp.regressed
+    assert {m.name for m in cmp.metrics if m.name == "pass_rate"} == {"pass_rate"}
+    assert next(m for m in cmp.metrics if m.name == "pass_rate").baseline == 1.0
+    assert [m.name for m in cmp.capability] == ["pass_rate", "pass_all", "partial_credit"]
+    assert all(m.threshold is None and not m.regressed for m in cmp.capability)
+    assert not any(f.case_id.startswith("h") for f in cmp.failing_cases)
+    text = render_comparison(cmp, cur)
+    assert "### Capability cases (not gated)" in text and "saturated" not in text
+    # capability cases dropping 100% -> 0% still does not fail the gate
+    solved = _capability(_results({**GOOD, **{f"h{i}": [True] * 3 for i in range(5)}}), set(hard))
+    assert not compare(base, solved).regressed
+    sat = compare(solved, base)
+    assert sat.capability_saturated
+    assert "⚠️ Capability pass rate is 100.0%" in render_comparison(sat, solved)
+
+
 def test_markdown_report() -> None:
     broken = {**GOOD, **{f"c{i}": [False, False, False] for i in range(4)}}
     cur = _results(broken, sha="def")

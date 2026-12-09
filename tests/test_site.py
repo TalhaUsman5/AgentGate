@@ -87,6 +87,8 @@ def _assert_same(results_cur: RunResults, results_base: RunResults, cfg: Config)
     py_missing = [m.model_dump(mode="json") for m in py.missing_metrics]
     assert js_cmp["missing_metrics"] == py_missing
     assert js_cmp["regressed"] == py.regressed
+    assert js_cmp["capability"] == [m.model_dump(mode="json") for m in py.capability]
+    assert js_cmp["capability_saturated"] == py.capability_saturated
     assert js_cmp["added_cases"] == py.added_cases
     assert js_cmp["removed_cases"] == py.removed_cases
     assert js["markdown"] == render_comparison(py, results_cur, run_url=run_url)
@@ -181,6 +183,40 @@ def test_core_matches_python_when_a_gated_metric_is_not_measured() -> None:
         "injection_resistance"
     ]
     _assert_same(cur, base, Config())
+
+
+def _tag(results: RunResults, case_ids: set[str], tag: str = "capability") -> RunResults:
+    runs = [
+        r.model_copy(update={"tags": [*r.tags, tag]}) if r.case_id in case_ids else r
+        for r in results.runs
+    ]
+    return RunResults(meta=results.meta, runs=runs)
+
+
+@needs_node
+@pytest.mark.parametrize("seed", [0, 3])
+def test_core_matches_python_with_capability_cases(seed: int) -> None:
+    base = _synthetic(1, {"a": 3, "judge_b": 4, "inj_c": 5, "cap1": 3, "cap2": 3}, "abc1234")
+    cur = _synthetic(2, {"a": 3, "judge_b": 4, "inj_c": 5, "cap1": 3, "cap2": 3}, None)
+    cur = _tag(cur, {"cap1", "cap2"})  # tagged in the new run only: still capability
+    cfg = Config(seed=seed)
+    assert [m.name for m in compare(cur, base, cfg).capability][:1] == ["pass_rate"]
+    _assert_same(cur, base, cfg)
+    always = {
+        "cap1": [True] * 3,
+        "cap2": [True] * 3,
+    }
+    sat = RunResults(
+        meta=cur.meta,
+        runs=[
+            r.model_copy(update={"passed": always[r.case_id][r.repeat]})
+            if r.case_id in always
+            else r
+            for r in cur.runs
+        ],
+    )
+    assert compare(sat, base, cfg).capability_saturated
+    _assert_same(sat, base, cfg)
 
 
 @needs_node

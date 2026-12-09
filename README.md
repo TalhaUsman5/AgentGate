@@ -314,6 +314,14 @@ keeps the suite's case mix. The metric regresses if:
 A gated metric the baseline measured but the current run did not (say, no injection payload
 reached the agent) also fails the gate, as "not measured".
 
+**Regression vs capability cases.** Regression cases cover what already works and should sit
+near 100%; they are what the gate protects. Capability cases cover what you are still working
+on and start low. Tag a case `capability`, or point `capability_suite:` in `agentgate.yaml` at a
+directory of them: they are left out of the gated metrics and failing cases, reported in their
+own table (pass rate, pass^k, checks passed) as a trend, and flagged as **saturated** once their
+pass rate reaches 95%, the point where they stop measuring progress and belong in the
+regression suite.
+
 Defaults: pass rate and injection resistance 5 pts, judge score 0.25, tokens and cost 20%,
 steps 25%, repeated tool calls 0.5 per run. Wall time is reported but not gated, because cached
 calls take about 0 s. Only cases present in both runs are compared.

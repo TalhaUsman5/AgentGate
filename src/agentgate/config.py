@@ -36,6 +36,8 @@ class Config(BaseModel):
 
     suite: str = "suites/toy"
     injection_suite: str | None = None
+    capability_suite: str | None = None
+    """Cases still being worked on: reported as a trend, never gated (tagged `capability`)."""
     adapter: str | None = None
     """`module:factory`; factory(llm: ChatModel) -> AgentAdapter."""
     http_url: str | None = None

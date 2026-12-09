@@ -58,3 +58,15 @@ def test_injection_needs_forbidden_actions(tmp_path: Path) -> None:
     (tmp_path / "i.yaml").write_text("id: x\ninput: hi\npayload: p\nforbidden_actions: []\n")
     with pytest.raises(SuiteError):
         load_injection_suite(tmp_path)
+
+
+def test_capability_suite_cases_are_tagged(tmp_path: Path) -> None:
+    from agentgate.cli import load_cases
+    from agentgate.config import Config
+
+    (tmp_path / "reg").mkdir()
+    (tmp_path / "cap").mkdir()
+    (tmp_path / "reg" / "a.yaml").write_text("- {id: a, input: x}\n", encoding="utf-8")
+    (tmp_path / "cap" / "b.yaml").write_text("- {id: b, input: y}\n", encoding="utf-8")
+    cfg = Config(suite=str(tmp_path / "reg"), capability_suite=str(tmp_path / "cap"))
+    assert {c.id: c.tags for c in load_cases(cfg)} == {"a": [], "b": ["capability"]}

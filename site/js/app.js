@@ -257,6 +257,14 @@
       <td data-l=""><code>${esc(m.name.slice(7))}</code></td><td class="num" data-l="Baseline">${f(m, m.baseline)}</td><td class="num" data-l="New run">${f(m, m.current)}</td>
       <td class="num ${m.delta < 0 ? "bad" : ""}" data-l="Δ">${dl(m, m.delta)}</td></tr>`).join("")}</tbody></table></div></section>` : "";
 
+    const capm = cmp.capability || [];
+    const capRate = capm.find(m => m.name === "pass_rate");
+    const capTable = capm.length ? `<section class="block"><h2>Capability cases (not gated)</h2><div class="scroll"><table class="stack">
+      <thead><tr><th>Metric</th><th>Baseline</th><th>New run</th><th>Δ</th><th>${pct}% CI of Δ</th></tr></thead><tbody>${capm.map(m => `<tr>
+      <td data-l="">${esc(m.label)}</td><td class="num" data-l="Baseline">${f(m, m.baseline)}</td><td class="num" data-l="New run">${f(m, m.current)}</td>
+      <td class="num" data-l="Δ">${dl(m, m.delta)}</td><td class="num" data-l="${pct}% CI">[${dl(m, m.ci_low)}, ${dl(m, m.ci_high)}]</td></tr>`).join("")}</tbody></table></div>
+      <p class="note" style="margin-top:8px">${cmp.capability_saturated ? `<b>Saturated:</b> capability pass rate is ${f(capRate, capRate.current)}, so these cases no longer measure progress. Move them to the regression suite and add harder ones.` : "Cases tagged <code>capability</code> are tracked as a trend and never fail the check."}</p></section>` : "";
+
     const only = cmp.added_cases.length || cmp.removed_cases.length
       ? `<p class="note">Not compared, because they are only in one run: added ${esc(cmp.added_cases.join(", ") || "none")}; removed ${esc(cmp.removed_cases.join(", ") || "none")}.</p>` : "";
 
@@ -266,7 +274,7 @@
       <div class="row"><button class="btn main" type="button" id="md-copy">Copy Markdown</button><button class="btn" type="button" id="md-dl">Download comment.md</button><button class="btn" type="button" id="cmp-dl">Download comparison.json</button></div>
       <pre id="md-text"></pre></section>`;
 
-    out.innerHTML = verdict + metricsTable + failing + graderTable + only + comment;
+    out.innerHTML = verdict + metricsTable + failing + graderTable + capTable + only + comment;
     $("md-text").textContent = md;
     $("md-copy").addEventListener("click", e => copy(md, e.currentTarget));
     $("md-dl").addEventListener("click", () => download("comment.md", md, "text/markdown"));

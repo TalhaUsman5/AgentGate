@@ -14,6 +14,7 @@ import typer
 from dotenv import load_dotenv
 
 from agentgate.adapters import AgentAdapter, HTTPAdapter
+from agentgate.compare.comparator import CAPABILITY
 from agentgate.config import Config, load_config
 from agentgate.cost import choose_price_model, litellm_price_map, make_pricer
 from agentgate.graders.base import Grader
@@ -56,6 +57,11 @@ def load_cases(cfg: Config) -> list[Case]:
     cases = load_suite(cfg.suite)
     if cfg.injection_suite:
         cases += load_injection_suite(cfg.injection_suite)
+    if cfg.capability_suite:
+        cases += [
+            c.model_copy(update={"tags": [*c.tags, CAPABILITY]}) if CAPABILITY not in c.tags else c
+            for c in load_suite(cfg.capability_suite)
+        ]
     return cases
 
 

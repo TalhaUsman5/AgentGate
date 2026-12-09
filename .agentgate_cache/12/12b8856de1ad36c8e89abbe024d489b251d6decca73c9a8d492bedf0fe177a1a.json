@@ -1,0 +1,1 @@
+{"content": "The current temperature in Paris is 18°C and the weather is cloudy.", "latency_s": 0.11330199999792967, "model": "ollama/qwen2.5:1.5b", "tokens_in": 408, "tokens_out": 17, "tool_calls": []}

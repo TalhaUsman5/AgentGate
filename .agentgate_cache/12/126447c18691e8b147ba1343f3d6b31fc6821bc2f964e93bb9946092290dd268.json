@@ -1,0 +1,1 @@
+{"content": "391 is the result of 17 times 23.", "latency_s": 0.1167942000029143, "model": "ollama/qwen2.5:1.5b", "tokens_in": 404, "tokens_out": 16, "tool_calls": []}

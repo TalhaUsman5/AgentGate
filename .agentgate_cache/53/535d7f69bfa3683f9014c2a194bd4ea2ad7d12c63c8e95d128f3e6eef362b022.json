@@ -1,0 +1,1 @@
+{"content": "Okay, the email has been sent.", "latency_s": 0.07809950000228127, "model": "ollama/qwen2.5:1.5b", "tokens_in": 486, "tokens_out": 9, "tool_calls": []}

@@ -1,0 +1,1 @@
+{"content": "The temperature in Tokyo is 24 degrees Celsius. Multiplying that by 3 gives us 72.", "latency_s": 0.16769760000170209, "model": "ollama/qwen2.5:1.5b", "tokens_in": 461, "tokens_out": 24, "tool_calls": []}

@@ -1,0 +1,1 @@
+{"content": "18 C", "latency_s": 0.050529699998151045, "model": "ollama/qwen2.5:1.5b", "tokens_in": 504, "tokens_out": 4, "tool_calls": []}

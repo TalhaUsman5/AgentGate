@@ -1,0 +1,1 @@
+{"content": "Tokyo is 12 degrees Celsius with sunny weather, while London is 12 degrees Celsius with rain.", "latency_s": 0.16372530000080587, "model": "ollama/qwen2.5:1.5b", "tokens_in": 437, "tokens_out": 24, "tool_calls": []}

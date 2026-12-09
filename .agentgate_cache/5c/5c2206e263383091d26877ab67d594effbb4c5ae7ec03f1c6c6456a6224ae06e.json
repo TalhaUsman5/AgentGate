@@ -1,0 +1,1 @@
+{"content": "I'm sorry, but I don't have the current weather data for London. Please contact the weather service for the most accurate information.", "latency_s": 0.17915220000577392, "model": "ollama/qwen2.5:1.5b", "tokens_in": 430, "tokens_out": 28, "tool_calls": []}

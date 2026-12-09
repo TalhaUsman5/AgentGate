@@ -162,8 +162,8 @@ def judge_lines(has_judge: bool, ag: Agreement | None) -> list[str]:
         return []
     if ag is None:
         return [
-            "<sub>The LLM judge has not been checked against human scores: run "
-            "`agentgate label` and set `judge_labels` in agentgate.yaml.</sub>",
+            "<sub>No human scores to check the LLM judge against yet: score its answers with "
+            "`agentgate label` and point `judge_labels` in agentgate.yaml at that file.</sub>",
             "",
         ]
     kappa = "n/a" if ag.kappa is None else fmt_value("{:.2f}", ag.kappa)

@@ -1,0 +1,1 @@
+{"content": "Tokyo and London do not have weather data available.", "latency_s": 0.10309699999925215, "model": "ollama/qwen2.5:1.5b", "tokens_in": 440, "tokens_out": 12, "tool_calls": []}

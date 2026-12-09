@@ -1,0 +1,1 @@
+{"content": "The result of (12.5 * 4) - 7 is 43.", "latency_s": 0.1489625000031083, "model": "ollama/qwen2.5:1.5b", "tokens_in": 415, "tokens_out": 21, "tool_calls": []}

@@ -93,11 +93,11 @@ def test_reports_state_agreement_or_ask_for_labels() -> None:
     base = _results(("a", "x", 5), ("b", "y", 4))
     cmp = compare(base, base, Config())
     nudge = render_comparison(cmp, base)
-    assert "has not been checked against human scores" in nudge
+    assert "No human scores to check the LLM judge against yet" in nudge
     ag = agreement([LabelRow("", "a", "x", 5, "5"), LabelRow("", "b", "y", 4, "2")], base)
     text = render_comparison(cmp, base, agreement=ag)
     assert "Judge vs human scores on 2 labelled answers: exact 50.0%, within one point " in text
-    assert "weighted κ" in text and "has not been checked" not in text
+    assert "weighted κ" in text and "No human scores" not in text
     assert "Judge vs human scores on 2" in render_results(base, agreement=ag)
     no_judge = RunResults(
         meta=base.meta, runs=[CaseRun(**ZERO, case_id="a", repeat=0, passed=True, grades=[])]

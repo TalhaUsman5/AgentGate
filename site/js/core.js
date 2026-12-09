@@ -357,8 +357,8 @@
   // How far to trust the judge (labels.py agreement, computed by the CLI); mirrors judge_lines.
   function judgeLines(hasJudge, ag) {
     if (!hasJudge) return [];
-    if (!ag) return ["<sub>The LLM judge has not been checked against human scores: run " +
-      "`agentgate label` and set `judge_labels` in agentgate.yaml.</sub>", ""];
+    if (!ag) return ["<sub>No human scores to check the LLM judge against yet: score its answers with " +
+      "`agentgate label` and point `judge_labels` in agentgate.yaml at that file.</sub>", ""];
     const kappa = ag.kappa === null || ag.kappa === undefined ? "n/a" : pyFormat("{:.2f}", ag.kappa);
     return ["Judge vs human scores on " + ag.labelled + " labelled answers: exact " + pyFormat("{:.1%}", ag.exact) +
       ", within one point " + pyFormat("{:.1%}", ag.within_one) + ", weighted κ " + kappa + ".", ""];

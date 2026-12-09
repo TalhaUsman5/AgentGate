@@ -1,0 +1,1 @@
+{"content": "Tokyo: 24 C, sunny\nLondon: 12 C, rain", "latency_s": 0.12223739999899408, "model": "ollama/qwen2.5:1.5b", "tokens_in": 437, "tokens_out": 19, "tool_calls": []}

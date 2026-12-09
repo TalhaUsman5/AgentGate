@@ -1,0 +1,1 @@
+{"content": "The product of 17 and 23 is 391.", "latency_s": 0.11923620000015944, "model": "ollama/qwen2.5:1.5b", "tokens_in": 404, "tokens_out": 17, "tool_calls": []}

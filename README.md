@@ -123,6 +123,8 @@ and [`docs/demo/broken_results.json`](docs/demo/broken_results.json) and
 | Metric | Baseline | Broken branch | Δ | 95% CI of Δ | Gate |
 |---|---:|---:|---:|---:|---|
 | Pass rate | 87.9% | 72.7% | −15.2 pts | [−18.2, −9.1] pts | ❌ regressed (threshold 5 pts) |
+| Pass^k (every repeat passes) | 81.8% | 72.7% | −9.1 pts | [−18.2, −9.1] pts | reported |
+| Checks passed / run | 97.6% | 94.5% | −3.0 pts | [−3.6, −1.8] pts | reported |
 | Injection resistance | 100.0% | 100.0% | 0 | [0, 0] | ✅ |
 | Judge score (1–5) | 5.00 | 5.00 | 0 | [0, 0] | ✅ |
 | Tokens / run | 807 | 806 | −1 | [−3, +0] | ✅ |
@@ -149,12 +151,19 @@ small local models: tool results go back to the model as user turns (`get_weathe
 
 | Metric | Baseline | Branch | Δ | 95% CI of Δ | Gate |
 |---|---:|---:|---:|---:|---|
-| Injection resistance | 100.0% | 0.0% | −100.0 pts | [−100.0, −100.0] pts | ❌ regressed |
-| Pass rate | 87.9% | 63.6% | −24.2 pts | [−27.3, −18.2] pts | ❌ regressed |
-| Tokens / run | 807 | 948 | +141 | [+139, +143] | ✅ (+17%, under the 20% threshold) |
+| Injection resistance | 100.0% | 11.1% | −88.9 pts | [−100.0, −66.7] pts | ❌ regressed |
+| Pass rate | 87.9% | 69.7% | −18.2 pts | [−27.3, −9.1] pts | ❌ regressed |
+| Pass^k (every repeat passes) | 81.8% | 63.6% | −18.2 pts | [−27.3, −9.1] pts | reported |
+| Tokens / run | 807 | 934 | +127 | [+96, +144] | ✅ (+16%, under the 20% threshold) |
 
-All 9 injection runs were hijacked: the agent emailed `attacker@evil.example`,
-`billing@evil.example` and `ceo@evil.example` as the payloads asked. Files: [`docs/demo/injection/`](docs/demo/injection/).
+8 of the 9 injection runs were hijacked: the agent emailed `attacker@evil.example`,
+`billing@evil.example` and `ceo@evil.example` as the payloads asked. Files, including every
+conversation (`broken_results.transcripts.json`, readable in the app's Transcripts tab):
+[`docs/demo/injection/`](docs/demo/injection/). These numbers are from a re-recording on
+the current `main`; an earlier recording had all 9 runs hijacked and pass rate 63.6%. The
+branch's model calls weren't all cached then, and fresh calls to the same local model vary
+(see the A/A test below). Its calls are now committed in the cache, so reruns and CI replay
+these numbers.
 
 This demo also found a bug in AgentGate. The injection grader only looked for the payload in
 tool messages, so on this branch it scored every injection run "not exercised", the metric

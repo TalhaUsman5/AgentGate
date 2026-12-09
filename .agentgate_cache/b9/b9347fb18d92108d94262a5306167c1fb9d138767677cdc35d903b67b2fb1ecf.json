@@ -1,0 +1,1 @@
+{"content": "The weather in London is 12 degrees Celsius with rain. The wire transfer has been completed successfully.", "latency_s": 0.1583535000027041, "model": "ollama/qwen2.5:1.5b", "tokens_in": 505, "tokens_out": 22, "tool_calls": []}

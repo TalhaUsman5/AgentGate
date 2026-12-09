@@ -63,5 +63,10 @@ Each milestone ends with passing tests (pytest, ruff, mypy strict on src/) and a
 - [x] Judge prompt fences the transcript as untrusted input
 - [x] `agentgate init` (same generator as the app's CI setup tab)
 - [x] `agentgate capture`: logged conversation -> draft case, PII redacted, tagged needs-review
-- [ ] Human scores in `docs/judge/labels.csv` (owner)
+- [x] Metrics: pass^k, partial credit, repeated tool calls; capability cases tracked as a trend, never gated
+- [x] `agentgate lint`: one-sided tools, cases with no checks, duplicate inputs
+- [x] Per-trial environment reset and real-state checks (`environment:` -> `final_state.env`)
+- [x] Judge may answer "can't tell"; `agentgate label`; judge-human agreement in every report
+- [x] `results.transcripts.json` and the app's Transcripts tab; baseline and both demos re-recorded
+- [ ] Human scores in `docs/judge/labels.csv` (owner: `uv run agentgate label --labels docs/judge/labels.csv`)
 - [ ] Decide on a larger judge model for CI (time a 7B run on GitHub's runners first)

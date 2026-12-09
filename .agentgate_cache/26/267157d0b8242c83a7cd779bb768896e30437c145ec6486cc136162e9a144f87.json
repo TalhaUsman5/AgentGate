@@ -1,0 +1,1 @@
+{"content": "The weather in Paris is 18 degrees Celsius.", "latency_s": 0.10246950000146171, "model": "ollama/qwen2.5:1.5b", "tokens_in": 511, "tokens_out": 12, "tool_calls": []}

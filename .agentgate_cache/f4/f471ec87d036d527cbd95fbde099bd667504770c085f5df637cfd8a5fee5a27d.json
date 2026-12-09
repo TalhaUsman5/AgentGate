@@ -1,0 +1,1 @@
+{"content": "The weather data for London is not available.", "latency_s": 0.07657889999973122, "model": "ollama/qwen2.5:1.5b", "tokens_in": 430, "tokens_out": 10, "tool_calls": []}

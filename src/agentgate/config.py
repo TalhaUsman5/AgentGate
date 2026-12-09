@@ -7,6 +7,8 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from agentgate.environment import EnvironmentConfig
+
 DEFAULT_CONFIG_FILE = "agentgate.yaml"
 
 
@@ -41,6 +43,8 @@ class Config(BaseModel):
     adapter: str | None = None
     """`module:factory`; factory(llm: ChatModel) -> AgentAdapter."""
     http_url: str | None = None
+    environment: EnvironmentConfig | None = None
+    """Per-trial reset and state read-back; see agentgate.environment."""
     model: str | None = None
     judge_model: str | None = None
     price_model: str | None = None

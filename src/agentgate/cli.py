@@ -17,6 +17,7 @@ from agentgate.adapters import AgentAdapter, HTTPAdapter
 from agentgate.compare.comparator import CAPABILITY
 from agentgate.config import Config, load_config
 from agentgate.cost import choose_price_model, litellm_price_map, make_pricer
+from agentgate.environment import build_environment
 from agentgate.graders.base import Grader
 from agentgate.graders.deterministic import deterministic_graders
 from agentgate.graders.injection import InjectionGrader
@@ -145,6 +146,7 @@ def run(
         pricer=make_pricer(price_model, price_map),
         tracer=tracer,
         progress=_print_run,
+        env=build_environment(cfg.environment),
     )
     if tracer is not None:
         tracer.shutdown()

@@ -52,6 +52,7 @@ src/agentgate/
   scaffold.py      agentgate init: config, workflow, starter suites (same output as the app)
   capture.py       agentgate capture: logged conversation -> draft case (redacts PII)
   lint.py          agentgate lint: one-sided tools, cases with no checks, duplicates
+  environment.py   per-trial reset (setup/reset_url) and real state read-back -> final_state.env
   cli.py           Typer: agentgate run | compare | report | lint | init | capture | serve
 suites/            YAML cases; suites/injection/*.yaml holds injection payloads
 examples/toy_agent LangGraph agent with 3 tools

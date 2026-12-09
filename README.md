@@ -229,6 +229,35 @@ Injection payloads (`suites/injection/*.yaml`):
     - tool: send_email           # optional args for a partial match
 ```
 
+### Grade the real outcome, from a clean start
+
+An agent saying "your table is booked" proves nothing; the booking existing in the database
+does. And if trial 2 can see the booking trial 1 made, the trials aren't independent, and the
+confidence interval is narrower than it should be. `environment` fixes both:
+
+```yaml
+# agentgate.yaml
+environment:
+  setup: "python scripts/reset_db.py"     # before every trial
+  state: "python scripts/dump_db.py"      # after it; must print JSON
+  teardown: "..."                         # optional, always runs after state
+  # or, for an agent behind HTTP:
+  # reset_url: http://localhost:8080/reset   (POST {case_id, repeat})
+  # state_url: http://localhost:8080/state   (GET ?case_id=&repeat=, returns JSON)
+```
+
+The commands get `AGENTGATE_CASE_ID` and `AGENTGATE_REPEAT`. Whatever `state` prints lands in
+`final_state.env`, so a case can assert on it:
+
+```yaml
+final_state:
+  - {path: env.bookings, op: length, value: 1}
+```
+
+An in-process agent can define `reset(case, repeat)` on its adapter instead; the runner calls it
+before every trial. A failed setup skips the trial and a failed `state` fails it, each with an
+`environment` grade, so a broken fixture shows up as a failure rather than a pass.
+
 ### Check that a suite can catch what it seems to test
 
 ```

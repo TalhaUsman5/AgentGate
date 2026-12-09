@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import random
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 Sample = tuple[str, float]
 """(case_id, value)"""
@@ -22,6 +22,9 @@ def _strata(samples: Sequence[Sample]) -> list[list[float]]:
     return [groups[k] for k in sorted(groups)]
 
 
+CaseStat = Callable[[list[float]], float]
+
+
 def _resampled_mean(strata: list[list[float]], rng: random.Random) -> float:
     total, n = 0.0, 0
     for values in strata:
@@ -29,6 +32,16 @@ def _resampled_mean(strata: list[list[float]], rng: random.Random) -> float:
         total += sum(values[rng.randrange(k)] for _ in range(k))
         n += k
     return total / n
+
+
+def _resampled_case_mean(strata: list[list[float]], rng: random.Random, stat: CaseStat) -> float:
+    """Resample runs within each case (same draws as _resampled_mean), score each case with
+    `stat`, and average over cases."""
+    scores = []
+    for values in strata:
+        k = len(values)
+        scores.append(stat([values[rng.randrange(k)] for _ in range(k)]))
+    return sum(scores) / len(scores)
 
 
 def mean(samples: Sequence[Sample]) -> float:
@@ -52,12 +65,20 @@ def diff_ci(
     n_boot: int = 2000,
     confidence: float = 0.95,
     seed: int = 0,
+    case_stat: CaseStat | None = None,
 ) -> tuple[float, float]:
-    """Percentile bootstrap CI of mean(current) - mean(baseline)."""
+    """Percentile bootstrap CI of mean(current) - mean(baseline). With `case_stat`, the
+    statistic is the mean over cases of case_stat(runs of that case)."""
     if not current or not baseline:
         raise ValueError("both sides need samples")
     rng = random.Random(seed)
     cur, base = _strata(current), _strata(baseline)
-    diffs = sorted(_resampled_mean(cur, rng) - _resampled_mean(base, rng) for _ in range(n_boot))
+
+    def stat(strata: list[list[float]]) -> float:
+        if case_stat is None:
+            return _resampled_mean(strata, rng)
+        return _resampled_case_mean(strata, rng, case_stat)
+
+    diffs = sorted(stat(cur) - stat(base) for _ in range(n_boot))
     alpha = (1 - confidence) / 2
     return percentile(diffs, alpha), percentile(diffs, 1 - alpha)

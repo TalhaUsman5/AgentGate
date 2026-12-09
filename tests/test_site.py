@@ -135,6 +135,7 @@ def _synthetic(seed: int, repeats: dict[str, int], sha: str | None) -> RunResult
                     cost_usd=rng.random() * 1e-4,
                     trace_url=f"http://phoenix.test/t/{case_id}/{rep}" if not passed else None,
                     error=None if passed else "boom",
+                    redundant_calls=rng.choice([0, 0, 1, 2]) if case_id != "d" else None,
                 )
             )
     meta = RunMeta(

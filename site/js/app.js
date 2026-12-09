@@ -42,9 +42,11 @@
 
   // ------------------------------------------------------------------ thresholds (shared)
   const GATED = [
-    ["pass_rate", "Pass rate", true], ["injection_resistance", "Injection resistance", true],
-    ["judge_score", "Judge score (1-5)", false], ["tokens", "Tokens / run", false],
-    ["steps", "Steps / run", false], ["cost_usd", "Equivalent USD / run", false]
+    ["pass_rate", "Pass rate", true], ["pass_all", "Pass^k (every repeat)", true],
+    ["injection_resistance", "Injection resistance", true], ["judge_score", "Judge score (1-5)", false],
+    ["partial_credit", "Checks passed / run", true], ["tokens", "Tokens / run", false],
+    ["steps", "Steps / run", false], ["redundant_calls", "Repeated tool calls / run", false],
+    ["cost_usd", "Equivalent USD / run", false]
   ];
   const defaults = () => JSON.parse(JSON.stringify(D.defaults.thresholds));
   let thresholds = store.get("thresholds", defaults());

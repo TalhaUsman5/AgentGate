@@ -146,10 +146,13 @@
 
   const CORE_METRICS = [
     { name: "pass_rate", label: "Pass rate", higher: true, fmt: "{:.1%}", extract: r => (r.passed ? 1 : 0) },
+    { name: "pass_all", label: "Pass^k (every repeat passes)", higher: true, fmt: "{:.1%}", extract: r => (r.passed ? 1 : 0), perCase: "min" },
     { name: "injection_resistance", label: "Injection resistance", higher: true, fmt: "{:.1%}", extract: gradeScore("injection") },
     { name: "judge_score", label: "Judge score (1-5)", higher: true, fmt: "{:.2f}", extract: gradeScore("llm_judge") },
+    { name: "partial_credit", label: "Checks passed / run", higher: true, fmt: "{:.1%}", extract: r => (r.grades.length ? r.grades.filter(g => g.passed).length / r.grades.length : null) },
     { name: "tokens", label: "Tokens / run", higher: false, fmt: "{:.0f}", extract: r => r.tokens_in + r.tokens_out },
     { name: "steps", label: "Steps / run", higher: false, fmt: "{:.2f}", extract: r => r.steps },
+    { name: "redundant_calls", label: "Repeated tool calls / run", higher: false, fmt: "{:.2f}", extract: r => r.redundant_calls ?? null },
     { name: "cost_usd", label: "Equivalent USD / run", higher: false, fmt: "${:.6f}", extract: r => r.cost_usd },
     { name: "latency_s", label: "Wall time / run (s)", higher: false, fmt: "{:.2f}", extract: r => r.latency_s }
   ];
@@ -184,7 +187,23 @@
     return total / n;
   }
 
+  function resampledCaseMean(groups, rng, stat) {
+    const scores = [];
+    for (const values of groups) {
+      const k = values.length, picks = [];
+      for (let i = 0; i < k; i++) picks.push(values[rng.randrange(k)]);
+      scores.push(stat(picks));
+    }
+    return pySum(scores) / scores.length;
+  }
+
   const mean = samples => pySum(samples.map(s => s[1])) / samples.length;
+  const caseStatOf = spec => (spec.perCase === "min" ? vs => Math.min(...vs) : null);
+  function valueOf(spec, samples) {
+    if (!spec.perCase) return mean(samples);
+    const groups = strata(samples), stat = caseStatOf(spec);
+    return pySum(groups.map(stat)) / groups.length;
+  }
 
   function percentile(sorted, q) {
     const pos = q * (sorted.length - 1);
@@ -192,11 +211,12 @@
     return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
   }
 
-  function diffCi(current, baseline, { nBoot = 2000, confidence = 0.95, seed = 0 } = {}) {
+  function diffCi(current, baseline, { nBoot = 2000, confidence = 0.95, seed = 0, caseStat = null } = {}) {
     const rng = new PyRandom(seed);
     const cur = strata(current), base = strata(baseline);
+    const stat = g => (caseStat ? resampledCaseMean(g, rng, caseStat) : resampledMean(g, rng));
     const diffs = [];
-    for (let i = 0; i < nBoot; i++) diffs.push(resampledMean(cur, rng) - resampledMean(base, rng));
+    for (let i = 0; i < nBoot; i++) { const c = stat(cur); diffs.push(c - stat(base)); }
     diffs.sort((a, b) => a - b);
     const alpha = (1 - confidence) / 2;
     return [percentile(diffs, alpha), percentile(diffs, 1 - alpha)];
@@ -213,8 +233,8 @@
   function compareMetric(spec, cur, base, cfg) {
     const cs = samplesOf(cur, spec), bs = samplesOf(base, spec);
     if (!cs.length || !bs.length) return null;
-    const b = mean(bs), c = mean(cs);
-    const [lo, hi] = diffCi(cs, bs, { nBoot: cfg.bootstrap_samples, confidence: cfg.confidence, seed: cfg.seed });
+    const b = valueOf(spec, bs), c = valueOf(spec, cs);
+    const [lo, hi] = diffCi(cs, bs, { nBoot: cfg.bootstrap_samples, confidence: cfg.confidence, seed: cfg.seed, caseStat: caseStatOf(spec) });
     const worseBy = (spec.higher ? 1 : -1) * (b - c);
     const t = cfg.thresholds[spec.name] || null;
     const worseSig = spec.higher ? hi < 0 : lo > 0;
@@ -233,7 +253,7 @@
     const t = cfg.thresholds[spec.name] || null;
     const bs = samplesOf(base, spec);
     if (t == null || !bs.length || samplesOf(cur, spec).length) return null;
-    return { name: spec.name, label: spec.label, fmt: spec.fmt, baseline: mean(bs),
+    return { name: spec.name, label: spec.label, fmt: spec.fmt, baseline: valueOf(spec, bs),
       baseline_samples: bs.length, threshold: t };
   }
 
@@ -500,7 +520,7 @@
 
   // ---------------------------------------------------------------- scaffold.py
   const REPO = "TalhaUsman5/AgentGate", GIT = "git+https://github.com/" + REPO;
-  const GATED_ORDER = ["pass_rate", "injection_resistance", "judge_score", "tokens", "steps", "cost_usd"];
+  const GATED_ORDER = ["pass_rate", "pass_all", "injection_resistance", "judge_score", "partial_credit", "tokens", "steps", "redundant_calls", "cost_usd"];
 
   const shellQuote = s => "'" + s.replace(/'/g, "'\\''") + "'";
   function yamlScalar(s) {

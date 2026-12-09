@@ -151,6 +151,8 @@ class CaseRun(BaseModel):
     error: str | None = None
     final_output: str | None = None
     tags: list[str] = Field(default_factory=list)
+    redundant_calls: int | None = None
+    """Tool calls identical (same name and arguments) to an earlier call in the run."""
 
 
 class RunMeta(BaseModel):

@@ -56,6 +56,17 @@ def grade_trajectory(case: Case, traj: Trajectory, graders: list[Grader]) -> lis
     return grades
 
 
+def redundant_calls(traj: Trajectory) -> int:
+    """Count tool calls that repeat an earlier call with the same name and arguments."""
+    seen: set[str] = set()
+    repeats = 0
+    for tc in traj.tool_calls:
+        key = tc.name + json.dumps(tc.args, sort_keys=True, default=str)
+        repeats += key in seen
+        seen.add(key)
+    return repeats
+
+
 def to_case_run(
     case: Case,
     repeat: int,
@@ -79,6 +90,7 @@ def to_case_run(
         error=traj.error,
         final_output=traj.final_output,
         tags=case.tags,
+        redundant_calls=redundant_calls(traj),
     )
 
 

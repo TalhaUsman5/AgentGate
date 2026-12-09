@@ -95,6 +95,18 @@
      },
      "title": "Tags",
      "type": "array"
+    },
+    "redundant_calls": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Redundant Calls"
     }
    },
    "required": [

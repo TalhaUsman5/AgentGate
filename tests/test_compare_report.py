@@ -11,7 +11,7 @@ from agentgate.compare import compare, diff_ci
 from agentgate.compare.bootstrap import percentile
 from agentgate.config import Config, Threshold
 from agentgate.metrics import summarize
-from agentgate.models import CaseRun, GradeResult, RunMeta, RunResults
+from agentgate.models import CaseRun, GradeResult, RunMeta, RunResults, ToolCall, Trajectory
 from agentgate.report import MARKER, badge, render_comparison, render_prometheus, render_results
 from agentgate.runner import write_results
 
@@ -160,6 +160,47 @@ def test_ungated_or_newly_measured_metrics_are_not_missing() -> None:
     assert not compare(measured, unmeasured).regressed  # new in this run: fine
     cfg = Config(thresholds={"pass_rate": Threshold(abs=0.05)})
     assert not compare(unmeasured, measured, cfg).regressed  # not gated here
+
+
+def test_pass_all_counts_a_case_only_if_every_repeat_passed() -> None:
+    base = _results({"a": [True] * 3, "b": [True] * 3, "c": [True, True, False]})
+    assert base.metrics["pass_rate"] == pytest.approx(8 / 9)
+    assert base.metrics["pass_all"] == pytest.approx(2 / 3)
+    # one flaky repeat in each case: pass rate barely moves, pass^k collapses
+    flaky = {f"c{i}": [True, True, False] for i in range(10)}
+    cmp = compare(_results(flaky), _results(GOOD))
+    m = {x.name: x for x in cmp.metrics}
+    assert m["pass_all"].baseline == 1.0 and m["pass_all"].current == 0.0
+    assert m["pass_all"].ci_high < 0 and m["pass_all"].threshold is None  # reported, not gated
+
+
+def test_partial_credit_and_redundant_calls() -> None:
+    from agentgate.runner import redundant_calls
+
+    run = _run("a", 0, True).model_copy(
+        update={
+            "grades": [
+                GradeResult(grader="x", passed=True),
+                GradeResult(grader="y", passed=False),
+                GradeResult(grader="z", passed=True),
+                GradeResult(grader="w", passed=True),
+            ],
+            "redundant_calls": 2,
+        }
+    )
+    s = summarize([run])
+    assert s["partial_credit"] == 0.75 and s["redundant_calls"] == 2.0
+    traj = Trajectory(
+        case_id="a",
+        tool_calls=[
+            ToolCall(name="get", args={"q": 1, "r": 2}),
+            ToolCall(name="get", args={"r": 2, "q": 1}),  # same call, keys reordered
+            ToolCall(name="get", args={"q": 2}),
+            ToolCall(name="get", args={"q": 1, "r": 2}),
+        ],
+    )
+    assert redundant_calls(traj) == 2
+    assert redundant_calls(Trajectory(case_id="a")) == 0
 
 
 def test_markdown_report() -> None:

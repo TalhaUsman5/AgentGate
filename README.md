@@ -315,8 +315,21 @@ A gated metric the baseline measured but the current run did not (say, no inject
 reached the agent) also fails the gate, as "not measured".
 
 Defaults: pass rate and injection resistance 5 pts, judge score 0.25, tokens and cost 20%,
-steps 25%. Wall time is reported but not gated, because cached calls take about 0 s. Only cases
-present in both runs are compared.
+steps 25%, repeated tool calls 0.5 per run. Wall time is reported but not gated, because cached
+calls take about 0 s. Only cases present in both runs are compared.
+
+Reported alongside, and gated only if you give them a threshold:
+
+- **Pass^k**: the share of cases where *every* repeat passed. Pass rate averages runs, so a
+  case that fails 1 run in 3 still contributes 67%; pass^k scores it 0. Use it for behaviour
+  that must be consistent, e.g. `pass_all: {abs: 0.1}`. The bootstrap resamples runs within
+  each case and rescores the case, like the other metrics. With 3 repeats it is a strict,
+  noisy estimate, so gate on it with a looser threshold than pass rate.
+- **Checks passed / run** (`partial_credit`): the share of a run's graders that passed, so
+  partial progress on a multi-check case shows up even when the case fails.
+- **Repeated tool calls / run** (`redundant_calls`, gated by default): calls identical (same
+  tool, same arguments) to an earlier call in the run, which catches retries and loops that
+  pass rate hides.
 
 ## Development
 

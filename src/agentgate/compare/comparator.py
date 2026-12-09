@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from agentgate.compare.bootstrap import Sample, diff_ci, mean
 from agentgate.config import Config, Threshold
-from agentgate.metrics import MetricSpec, all_metrics
+from agentgate.metrics import MetricSpec, aggregate, all_metrics
 from agentgate.models import CaseRun, RunMeta, RunResults
 
 
@@ -85,6 +85,10 @@ def _samples(runs: list[CaseRun], spec: MetricSpec) -> list[Sample]:
     return [(r.case_id, v) for r in runs if (v := spec.extract(r)) is not None]
 
 
+def _value(spec: MetricSpec, samples: list[Sample]) -> float:
+    return mean(samples) if spec.per_case is None else aggregate(spec, list(samples))
+
+
 def exceeds(threshold: Threshold, worse_by: float, baseline: float) -> bool:
     if threshold.abs is not None and worse_by > threshold.abs:
         return True
@@ -97,8 +101,15 @@ def compare_metric(
     cs, bs = _samples(cur, spec), _samples(base, spec)
     if not cs or not bs:
         return None
-    b, c = mean(bs), mean(cs)
-    lo, hi = diff_ci(cs, bs, n_boot=cfg.bootstrap_samples, confidence=cfg.confidence, seed=cfg.seed)
+    b, c = _value(spec, bs), _value(spec, cs)
+    lo, hi = diff_ci(
+        cs,
+        bs,
+        n_boot=cfg.bootstrap_samples,
+        confidence=cfg.confidence,
+        seed=cfg.seed,
+        case_stat=min if spec.per_case == "min" else None,
+    )
     sign = 1 if spec.higher_is_better else -1
     worse_by = sign * (b - c)
     threshold = cfg.thresholds.get(spec.name)
@@ -135,7 +146,7 @@ def missing_metric(
         name=spec.name,
         label=spec.label,
         fmt=spec.fmt,
-        baseline=mean(bs),
+        baseline=_value(spec, bs),
         baseline_samples=len(bs),
         threshold=threshold,
     )

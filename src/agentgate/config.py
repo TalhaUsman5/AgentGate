@@ -26,6 +26,7 @@ def default_thresholds() -> dict[str, Threshold]:
         "judge_score": Threshold(abs=0.25),
         "tokens": Threshold(rel=0.20),
         "steps": Threshold(rel=0.25),
+        "redundant_calls": Threshold(abs=0.5),
         "cost_usd": Threshold(rel=0.20),
     }
 

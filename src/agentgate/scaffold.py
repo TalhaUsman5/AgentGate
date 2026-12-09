@@ -18,7 +18,17 @@ from agentgate.config import Threshold, default_thresholds
 
 REPO = "TalhaUsman5/AgentGate"
 GIT = f"git+https://github.com/{REPO}"
-GATED_ORDER = ["pass_rate", "injection_resistance", "judge_score", "tokens", "steps", "cost_usd"]
+GATED_ORDER = [
+    "pass_rate",
+    "pass_all",
+    "injection_resistance",
+    "judge_score",
+    "partial_credit",
+    "tokens",
+    "steps",
+    "redundant_calls",
+    "cost_usd",
+]
 
 _PLAIN = re.compile(r"^[A-Za-z0-9_./:@+-]+$")
 _RESERVED = re.compile(r"^(true|false|null|yes|no|on|off|~)$", re.IGNORECASE)
